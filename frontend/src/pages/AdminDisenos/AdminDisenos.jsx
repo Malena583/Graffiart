@@ -14,6 +14,7 @@ import disenoGabineteService from "../../services/disenoGabineteService";
 import tamanoService from "../../services/tamanoService";
 import { getErrorMessage } from "../../utils/errors";
 import DisenoFormModal from "./DisenoFormModal";
+import UbicacionesDisenoModal from "./UbicacionesDisenoModal";
 
 const toFormValues = (diseno) => ({
   nombre: diseno.nombre,
@@ -57,6 +58,7 @@ const AdminDisenos = () => {
   const [togglingId, setTogglingId] = useState(null);
   const [statusMessage, setStatusMessage] = useState("");
   const [statusError, setStatusError] = useState("");
+  const [disenoUbicaciones, setDisenoUbicaciones] = useState(null);
 
   const clearStatus = () => {
     setStatusMessage("");
@@ -173,6 +175,18 @@ const AdminDisenos = () => {
         ),
     },
     {
+      header: DISENO_FORM.columns.locations,
+      render: (diseno) => (
+        <Button
+          variant="linkEdit"
+          onClick={() => setDisenoUbicaciones(diseno)}
+          aria-label={`${DISENO_FORM.locationsButton} ${diseno.nombre}`}
+        >
+          {DISENO_FORM.locationsButton}
+        </Button>
+      ),
+    },
+    {
       header: DISENO_FORM.columns.status,
       render: (diseno) => (
         <span
@@ -250,6 +264,12 @@ const AdminDisenos = () => {
           error={crud.error}
           tamanos={tamanos}
           svgActual={svgActual}
+        />
+      )}
+      {disenoUbicaciones && (
+        <UbicacionesDisenoModal
+          diseno={disenoUbicaciones}
+          onClose={() => setDisenoUbicaciones(null)}
         />
       )}
     </div>
