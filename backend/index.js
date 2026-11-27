@@ -19,6 +19,7 @@ const accesoriosRoutes = require('./src/routes/accesorios.routes');
 const categoriasComponentesRoutes = require('./src/routes/categoriasComponentes.routes');
 const componentesPCRoutes = require('./src/routes/componentesPC.routes');
 const posicionesMontajeDisenoRoutes = require('./src/routes/posicionesMontajeDiseno.routes');
+const configuradorRoutes = require('./src/routes/configurador.routes');
 const { initDataSource } = require('./src/lib/data-source');
 
 const app = express();
@@ -48,6 +49,7 @@ app.use('/api/accesorios', accesoriosRoutes);
 app.use('/api/categorias-componentes', categoriasComponentesRoutes);
 app.use('/api/componentes-pc', componentesPCRoutes);
 app.use('/api/disenos-gabinete', posicionesMontajeDisenoRoutes);
+app.use('/api/configurador', configuradorRoutes);
 
 const PORT = process.env.PORT || 3000;
 initDataSource()

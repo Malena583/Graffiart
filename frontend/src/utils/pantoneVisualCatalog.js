@@ -80,6 +80,13 @@ export const parsePantoneVisualCatalog = (catalog) => {
   });
 };
 
+export const cargarReferenciasPantoneVisuales = async () => {
+  const { default: catalogoPantone } = await import(
+    "../../../backend/src/data/graffiart-pantone-solid-coated.json"
+  );
+  return parsePantoneVisualCatalog(catalogoPantone);
+};
+
 // Sin consulta devuelve []: la galería no muestra nada hasta que se busca.
 // Reglas (todas las palabras de la consulta deben cumplirse):
 // - Un número ("185") o número + C ("185c") coincide solo con ese código exacto,

@@ -11,6 +11,7 @@ import { ROUTES } from "../../constants/ROUTES";
 import { useAuthStore } from "../../store/authStore";
 import { useCartStore } from "../../store/cartStore";
 import { formatPrice } from "../../utils/format";
+import { calcularPrecioConfigurador } from "../../utils/configuradorPrecio";
 import { listarMateriales } from "../../services/materialService";
 import {
   listarColoresConfigurador,
@@ -243,11 +244,11 @@ const Configurator = () => {
     accesoriosNombres: selectedAccessories.map((option) => option.label),
     ...(colorUnavailable && { [PANTONE_COLOR_UPDATE_REQUIRED]: true }),
   };
-  const total = [
-    ...sizeOptions.filter((option) => option.id === seleccion.tamano),
-    ...selectedMaterials,
-    ...selectedAccessories,
-  ].reduce((sum, option) => sum + option.precio, 0);
+  const total = calcularPrecioConfigurador({
+    tamanos: sizeOptions.filter((option) => option.id === seleccion.tamano),
+    materiales: selectedMaterials,
+    accesorios: selectedAccessories,
+  });
   const canAdd = Boolean(
     !loading &&
       !loadError &&

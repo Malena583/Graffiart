@@ -5,7 +5,8 @@ import Layout from "./components/Layout/Layout";
 import AdminLayout from "./components/AdminLayout/AdminLayout";
 import ProtectedRoute from "./components/ProtectedRoute/ProtectedRoute";
 import TecnicoLayout from "./components/TecnicoLayout/TecnicoLayout";
-import {Admin, AdminAccesorios, AdminComponentesPC, AdminCategorias, AdminColores, AdminDisenos, AdminMateriales, AdminPedidos, AdminPerfil, AdminProductos, AdminTamanos, AdminTecnicos, Carrito, Configurator, Home, Inventario, Login, Perfil, ProductoDetalle, Productos, Register, SeguimientoPedido,
+import ConfiguratorWizard from "./pages/ConfiguratorWizard/ConfiguratorWizard";
+import {Admin, AdminAccesorios, AdminComponentesPC, AdminCategorias, AdminColores, AdminDisenos, AdminMateriales, AdminPedidos, AdminPerfil, AdminProductos, AdminTamanos, AdminTecnicos, Carrito, Home, Inventario, Login, Perfil, ProductoDetalle, Productos, Register, SeguimientoPedido,
   TecnicoDashboard, TecnicoPedidos, TecnicoEnviados, TecnicoEntregados, TecnicoPedidoDetalle, TecnicoPerfil,
 } from "./pages";
 
@@ -61,7 +62,7 @@ export const router = createBrowserRouter([
     element: <Layout />,
     children: [
       { index: true, element: <Home /> },
-      { path: ROUTES.configurator, element: <Configurator /> },
+      { path: ROUTES.configurator, element: <ConfiguratorWizard /> },
       { path: ROUTES.products, element: <Productos /> },
       { path: ROUTES.productDetailPattern, element: <ProductoDetalle /> },
       { path: ROUTES.cart, element: <Carrito /> },

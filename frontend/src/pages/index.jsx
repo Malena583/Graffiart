@@ -9,7 +9,6 @@ import AdminProductos from "./AdminProductos/AdminProductos";
 import AdminTamanos from "./AdminTamanos/AdminTamanos";
 import AdminTecnicos from "./AdminTecnicos/AdminTecnicos";
 import Carrito from "./Carrito/Carrito";
-import Configurator from "./Configurator/Configurator";
 import Home from "./Home/Home";
 import Inventario from "./Inventario/Inventario";
 import Login from "./Login/Login";
@@ -39,7 +38,6 @@ export {
   AdminTamanos,
   AdminTecnicos,
   Carrito,
-  Configurator,
   Home,
   Inventario,
   Login,

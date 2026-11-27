@@ -48,7 +48,11 @@ const marcar = (elementos, color) => {
 // Genera una imagen (data URI) con UNA sola vista del SVG. Se usa dentro de un
 // <img>, donde el navegador no ejecuta scripts ni carga recursos externos.
 // Devuelve "" si el SVG no se puede interpretar o falta esa vista.
-export const crearVistaPrevia = (texto, vistaId, { resaltar = false } = {}) => {
+export const crearVistaPrevia = (
+  texto,
+  vistaId,
+  { resaltar = false, colorHex, preserveAspectRatio } = {},
+) => {
   if (!texto) return "";
   const doc = parsearSvg(texto);
   if (!doc) return "";
@@ -66,6 +70,24 @@ export const crearVistaPrevia = (texto, vistaId, { resaltar = false } = {}) => {
   raiz.setAttribute("viewBox", viewBox.replace(/,/g, " ").trim());
   raiz.removeAttribute("width");
   raiz.removeAttribute("height");
+  if (preserveAspectRatio) {
+    raiz.setAttribute("preserveAspectRatio", preserveAspectRatio);
+  }
+
+  if (/^#[0-9a-f]{6}$/i.test(colorHex || "")) {
+    Array.from(objetivo.querySelectorAll("[data-zona]")).forEach((zona) => {
+      const permiteColor = (zona.getAttribute("data-permite") || "")
+        .split(/[\s|]+/)
+        .includes("color");
+      if (!permiteColor) return;
+
+      [zona, ...zona.querySelectorAll("[fill]")].forEach((elemento) => {
+        if (elemento.getAttribute("fill")?.trim().toLowerCase() !== "none") {
+          elemento.setAttribute("fill", colorHex);
+        }
+      });
+    });
+  }
 
   if (resaltar) {
     marcar(objetivo.querySelectorAll("[data-zona]"), "#2563eb");
