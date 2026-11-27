@@ -150,31 +150,6 @@ const Gabinete = new EntitySchema({
     },
     inventariomovimiento: { type: 'one-to-many', target: 'inventariomovimiento', inverseSide: 'gabinete' },
     itemcarrito: { type: 'one-to-many', target: 'itemcarrito', inverseSide: 'gabinete' },
-    perfilTecnico: {
-      type: 'one-to-one',
-      target: 'PerfilTecnicoGabinete',
-      inverseSide: 'gabinete',
-    },
-    formatosMotherboard: {
-      type: 'one-to-many',
-      target: 'GabineteFormatoMotherboard',
-      inverseSide: 'gabinete',
-    },
-    formatosFuente: {
-      type: 'one-to-many',
-      target: 'GabineteFormatoFuente',
-      inverseSide: 'gabinete',
-    },
-    posicionesMontaje: {
-      type: 'one-to-many',
-      target: 'PosicionMontajeGabinete',
-      inverseSide: 'gabinete',
-    },
-    equipamientoFabrica: {
-      type: 'one-to-many',
-      target: 'EquipamientoFabricaGabinete',
-      inverseSide: 'gabinete',
-    },
   },
 });
 
@@ -235,7 +210,7 @@ const CategoriaAccesorio = new EntitySchema({
     },
     posicionesMontaje: {
       type: 'one-to-many',
-      target: 'PosicionMontajeGabinete',
+      target: 'PosicionMontajeDiseno',
       inverseSide: 'categoriaAccesorio',
     },
   },
@@ -253,6 +228,9 @@ const Accesorio = new EntitySchema({
     precioVenta: dinero,
     stockActual: { type: 'int', default: 0 },
     stockMinimo: { type: 'int', default: 0 },
+    anchoCm: { type: 'decimal', precision: 6, scale: 1, nullable: true },
+    altoCm: { type: 'decimal', precision: 6, scale: 1, nullable: true },
+    profundidadCm: { type: 'decimal', precision: 6, scale: 1, nullable: true },
     activo: { type: 'boolean', default: true },
     createdAt,
     updatedAt,
@@ -293,6 +271,11 @@ const CategoriaComponente = new EntitySchema({
       target: 'ComponentePC',
       inverseSide: 'categoria',
     },
+    posicionesMontaje: {
+      type: 'one-to-many',
+      target: 'PosicionMontajeDiseno',
+      inverseSide: 'categoriaComponente',
+    },
   },
 });
 
@@ -311,26 +294,15 @@ const ComponentePC = new EntitySchema({
     marca: { type: 'varchar', length: 150, nullable: true },
     modelo: { type: 'varchar', length: 150, nullable: true },
     especificaciones: { type: 'json', nullable: true },
-    tipoComponenteId: { type: 'varchar', length: 191, nullable: true },
-    versionEspecificaciones: { type: 'smallint', unsigned: true, default: 1 },
-    unidadesPorPaquete: { type: 'int', unsigned: true, default: 1 },
+    anchoCm: { type: 'decimal', precision: 6, scale: 1, nullable: true },
+    altoCm: { type: 'decimal', precision: 6, scale: 1, nullable: true },
+    profundidadCm: { type: 'decimal', precision: 6, scale: 1, nullable: true },
     activo: { type: 'boolean', default: true },
     createdAt,
     updatedAt,
   },
   indices: [
     { name: 'IDX_componentepc_categoriaId', columns: ['categoriaId'] },
-    { name: 'IDX_componentepc_tipoComponenteId', columns: ['tipoComponenteId'] },
-  ],
-  checks: [
-    {
-      name: 'CK_componentepc_versionEspecificaciones',
-      expression: 'versionEspecificaciones > 0',
-    },
-    {
-      name: 'CK_componentepc_unidadesPorPaquete',
-      expression: 'unidadesPorPaquete > 0',
-    },
   ],
   relations: {
     categoria: {
@@ -339,19 +311,6 @@ const ComponentePC = new EntitySchema({
       joinColumn: { name: 'categoriaId' },
       onDelete: 'RESTRICT',
       inverseSide: 'componentes',
-    },
-    tipoComponente: {
-      type: 'many-to-one',
-      target: 'TipoComponente',
-      joinColumn: { name: 'tipoComponenteId' },
-      onDelete: 'RESTRICT',
-      nullable: true,
-      inverseSide: 'componentes',
-    },
-    equipamientoFabrica: {
-      type: 'one-to-many',
-      target: 'EquipamientoFabricaGabinete',
-      inverseSide: 'componentePC',
     },
     inventariomovimiento: {
       type: 'one-to-many',

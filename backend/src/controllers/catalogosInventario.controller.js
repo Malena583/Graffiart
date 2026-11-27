@@ -7,6 +7,8 @@ const MAX_DESCRIPCION = 2000;
 const MAX_MARCA_MODELO = 150;
 const MAX_PRECIO = 99999999.99;
 const MAX_STOCK = 2147483647;
+const MAX_DIMENSION_CM = 99999.9;
+const CAMPOS_DIMENSION_CM = ['anchoCm', 'altoCm', 'profundidadCm'];
 
 const esDuplicado = (error) =>
   (error.code || error.driverError?.code) === 'ER_DUP_ENTRY';
@@ -208,7 +210,45 @@ function textoOpcional(valor, etiqueta, maximo) {
   return { data: texto || null };
 }
 
-function validarCamposArticulo(body, { creacion, esComponente }) {
+function dimensionCmValida(valor, campo) {
+  if (valor === null || (typeof valor === 'string' && valor.trim() === '')) {
+    return { data: null };
+  }
+  if (
+    typeof valor === 'boolean' ||
+    (typeof valor !== 'number' && typeof valor !== 'string')
+  ) {
+    return { error: `El campo ${campo} debe ser un número mayor o igual a 0.` };
+  }
+
+  const dimension = Number(valor);
+  const decimas = dimension * 10;
+  if (
+    !Number.isFinite(dimension) ||
+    dimension < 0 ||
+    dimension > MAX_DIMENSION_CM ||
+    Math.abs(decimas - Math.round(decimas)) > 1e-8
+  ) {
+    return {
+      error: `El campo ${campo} debe ser un número mayor o igual a 0 con un decimal como máximo.`,
+    };
+  }
+  return { data: Math.round(decimas) / 10 };
+}
+
+function serializarDimensionesCm(articulo, conDimensiones) {
+  if (!conDimensiones || !articulo) return articulo;
+
+  const resultado = { ...articulo };
+  for (const campo of CAMPOS_DIMENSION_CM) {
+    if (resultado[campo] != null) {
+      resultado[campo] = Number(resultado[campo]);
+    }
+  }
+  return resultado;
+}
+
+function validarCamposArticulo(body, { creacion, esComponente, conDimensiones }) {
   const data = {};
 
   if (creacion || body.nombre !== undefined) {
@@ -265,6 +305,16 @@ function validarCamposArticulo(body, { creacion, esComponente }) {
     data.activo = body.activo;
   }
 
+  if (conDimensiones) {
+    for (const campo of ['anchoCm', 'altoCm', 'profundidadCm']) {
+      if (body[campo] !== undefined) {
+        const dimension = dimensionCmValida(body[campo], campo);
+        if (dimension.error) return dimension;
+        data[campo] = dimension.data;
+      }
+    }
+  }
+
   if (esComponente) {
     for (const campo of ['marca', 'modelo']) {
       if (body[campo] !== undefined) {
@@ -297,6 +347,7 @@ function crearControladorArticulo({
   etiqueta,
   etiquetaPlural,
   esComponente = false,
+  conDimensiones = false,
 }) {
   async function listar(req, res) {
     try {
@@ -304,7 +355,11 @@ function crearControladorArticulo({
         relations: { categoria: true },
         order: { nombre: 'ASC' },
       });
-      return res.json(articulos);
+      return res.json(
+        articulos.map((articulo) =>
+          serializarDimensionesCm(articulo, conDimensiones),
+        ),
+      );
     } catch (error) {
       console.error(`Error al listar ${etiquetaPlural}:`, error);
       return res.status(500).json({
@@ -322,7 +377,7 @@ function crearControladorArticulo({
       if (!articulo) {
         return res.status(404).json({ error: 'Artículo no encontrado.' });
       }
-      return res.json(articulo);
+      return res.json(serializarDimensionesCm(articulo, conDimensiones));
     } catch (error) {
       console.error(`Error al obtener ${etiqueta}:`, error);
       return res.status(500).json({ error: `No se pudo obtener ${etiqueta}.` });
@@ -334,6 +389,7 @@ function crearControladorArticulo({
     const { data, error } = validarCamposArticulo(body, {
       creacion: true,
       esComponente,
+      conDimensiones,
     });
     if (error) return res.status(400).json({ error });
 
@@ -398,7 +454,9 @@ function crearControladorArticulo({
         where: { id: creado.id },
         relations: { categoria: true },
       });
-      return res.status(201).json(articulo);
+      return res
+        .status(201)
+        .json(serializarDimensionesCm(articulo, conDimensiones));
     } catch (err) {
       if (err.status) {
         return res.status(err.status).json({ error: err.message });
@@ -416,6 +474,7 @@ function crearControladorArticulo({
     const { data, error } = validarCamposArticulo(body, {
       creacion: false,
       esComponente,
+      conDimensiones,
     });
     if (error) return res.status(400).json({ error });
 
@@ -439,10 +498,15 @@ function crearControladorArticulo({
       if (Object.keys(data).length > 0) {
         await articuloRepo.update({ id: articulo.id }, data);
       }
-      return res.json(await articuloRepo.findOne({
-        where: { id: articulo.id },
-        relations: { categoria: true },
-      }));
+      return res.json(
+        serializarDimensionesCm(
+          await articuloRepo.findOne({
+            where: { id: articulo.id },
+            relations: { categoria: true },
+          }),
+          conDimensiones,
+        ),
+      );
     } catch (err) {
       console.error(`Error al editar ${etiqueta}:`, err);
       return res.status(500).json({ error: `No se pudo actualizar ${etiqueta}.` });
@@ -474,10 +538,15 @@ function crearControladorArticulo({
       }
 
       await articuloRepo.update({ id: articulo.id }, { activo });
-      return res.json(await articuloRepo.findOne({
-        where: { id: articulo.id },
-        relations: { categoria: true },
-      }));
+      return res.json(
+        serializarDimensionesCm(
+          await articuloRepo.findOne({
+            where: { id: articulo.id },
+            relations: { categoria: true },
+          }),
+          conDimensiones,
+        ),
+      );
     } catch (error) {
       console.error(`Error al cambiar estado de ${etiqueta}:`, error);
       return res.status(500).json({
@@ -505,6 +574,7 @@ module.exports = {
     columnaMovimiento: 'accesorioId',
     etiqueta: 'el accesorio',
     etiquetaPlural: 'los accesorios',
+    conDimensiones: true,
   }),
   componentesPC: crearControladorArticulo({
     repositorio: 'ComponentePC',
@@ -514,5 +584,6 @@ module.exports = {
     etiqueta: 'el componente de PC',
     etiquetaPlural: 'los componentes de PC',
     esComponente: true,
+    conDimensiones: true,
   }),
 };
