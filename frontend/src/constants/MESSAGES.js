@@ -48,11 +48,22 @@ export const MESSAGES = {
   },
   homeCategories: {
     title: "Categorías",
+    pathTitle: "/ categorías",
+    heading: "Encontrá tu próximo gabinete",
+    intro: "Elegí una categoría y descubrí opciones para tu setup.",
     loading: "Cargando categorías...",
     emptyCategories: "No hay categorías disponibles por el momento.",
     emptyProducts: "No hay productos disponibles en esta categoría.",
     loadCategoriesError: "No se pudieron cargar las categorías.",
     explore: "Explorar esta categoría",
+    viewAll: "Ver todo",
+    fromPrice: (price) => `Desde ${price}`,
+    productsEyebrow: "Selección destacada",
+    configuratorEyebrow: "Diseñá a tu manera",
+    configuratorTitle: "Armá tu gabinete",
+    configuratorText:
+      "Elegí el diseño, los materiales y los detalles para crear una configuración a tu medida.",
+    configuratorButton: "Ir al configurador",
   },
   detail: {
     notFound: "Producto no encontrado",

@@ -1,5 +1,12 @@
 import { useState } from "react";
-import { LayoutDashboard, ShoppingBag, UserRound } from "lucide-react";
+import {
+  LayoutDashboard,
+  Menu,
+  Search,
+  ShoppingBag,
+  UserRound,
+  X,
+} from "lucide-react";
 import { Link } from "react-router";
 import { ROLES } from "../../constants/APP";
 import { NAVBAR } from "../../constants/NAVBAR";
@@ -12,16 +19,25 @@ import SearchPanel from "./SearchPanel";
 
 const Navbar = () => {
   const [searchQuery, setSearchQuery] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const usuario = useAuthStore((state) => state.usuario);
   const cantidad = useCartStore(selectCantidadTotal);
   const isAdmin = usuario?.rol === ROLES.admin;
 
+  const handleSearchQueryChange = (query) => {
+    setSearchQuery(query);
+    if (!query) setSearchOpen(false);
+  };
+
+  const closeMobileMenu = () => setMenuOpen(false);
+
   return (
-    <header className="px-4 pt-4">
-      <nav className="grid min-h-[76px] grid-cols-[auto_1fr] items-center gap-x-3 gap-y-3 rounded-xl bg-neutral-900 px-4 py-3 sm:px-6 xl:flex xl:h-[76px] xl:justify-between xl:gap-6 xl:px-8 xl:py-0">
+    <header className="public-navbar">
+      <nav className="public-navbar__inner">
         <GraffiartLink className="text-lg font-semibold text-white" />
 
-        <div className="col-span-2 row-start-2 flex min-h-10 flex-wrap items-center justify-center gap-x-4 gap-y-1 xl:col-span-1 xl:row-start-auto xl:h-[76px] xl:flex-nowrap xl:gap-6">
+        <div className="public-navbar__links">
           {NAVBAR.links.map(({ label, to }) => (
             <NavItem key={to} to={to}>
               {label}
@@ -31,13 +47,13 @@ const Navbar = () => {
             <>
               <Link
                 to={ROUTES.login}
-                className="flex h-10 items-center whitespace-nowrap text-sm text-neutral-400 transition-colors hover:text-white"
+                className="public-navbar__text-link"
               >
                 {NAVBAR.aria.login}
               </Link>
               <Link
                 to={ROUTES.register}
-                className="flex h-10 items-center whitespace-nowrap text-sm text-neutral-400 transition-colors hover:text-white"
+                className="public-navbar__text-link"
               >
                 {NAVBAR.aria.register}
               </Link>
@@ -45,41 +61,57 @@ const Navbar = () => {
           )}
         </div>
 
-        <div className="col-span-2 row-start-3 min-w-0 xl:col-span-1 xl:row-start-auto xl:w-64 xl:shrink-0">
+        <div
+          className={`public-navbar__search${searchOpen ? " is-open" : ""}`}
+        >
           <SearchPanel
             query={searchQuery}
-            onQueryChange={setSearchQuery}
+            onQueryChange={handleSearchQueryChange}
           />
         </div>
 
-        <div className="col-start-2 row-start-1 flex items-center justify-end gap-2 text-white sm:gap-3 xl:col-start-auto xl:row-start-auto">
+        <div className="public-navbar__actions">
+          <button
+            type="button"
+            className="public-navbar__icon-button public-navbar__search-toggle"
+            aria-label={searchOpen ? NAVBAR.aria.closeSearch : NAVBAR.aria.search}
+            aria-expanded={searchOpen}
+            onClick={() => {
+              setMenuOpen(false);
+              setSearchOpen((open) => !open);
+            }}
+          >
+            {searchOpen ? (
+              <X size={19} aria-hidden="true" />
+            ) : (
+              <Search size={19} aria-hidden="true" />
+            )}
+          </button>
           {isAdmin && (
             <Link
               to={NAVBAR.backToAdmin.to}
               aria-label={NAVBAR.backToAdmin.label}
-              className="flex items-center gap-2 whitespace-nowrap rounded-lg border border-white/30 px-2 py-1.5 text-xs font-semibold transition hover:bg-white/10 sm:px-3"
+              className="public-navbar__icon-button"
             >
               <LayoutDashboard size={16} aria-hidden="true" />
-              <span className="hidden sm:inline">{NAVBAR.backToAdmin.label}</span>
+              <span className="hidden 2xl:inline">
+                {NAVBAR.backToAdmin.label}
+              </span>
             </Link>
           )}
           <Link
             to={ROUTES.profile}
             aria-label={NAVBAR.aria.profile}
             title={usuario?.nombre}
-            className="flex items-center gap-2 whitespace-nowrap rounded-lg p-2 transition hover:bg-white/10 hover:text-neutral-300"
+            className="public-navbar__icon-button"
           >
             <UserRound size={19} aria-hidden="true" />
-            {usuario && (
-              <span className="hidden text-sm sm:inline">
-                {NAVBAR.aria.profile}
-              </span>
-            )}
+            <span className="hidden 2xl:inline">{NAVBAR.aria.profile}</span>
           </Link>
           <Link
             to={ROUTES.cart}
             aria-label={NAVBAR.aria.cart}
-            className="relative rounded-lg p-2 transition hover:bg-white/10 hover:text-neutral-300"
+            className="public-navbar__icon-button relative"
           >
             <ShoppingBag size={19} aria-hidden="true" />
             {cantidad > 0 && (
@@ -88,7 +120,56 @@ const Navbar = () => {
               </span>
             )}
           </Link>
+          <button
+            type="button"
+            className="public-navbar__icon-button public-navbar__menu-toggle"
+            aria-label={menuOpen ? NAVBAR.aria.closeMenu : NAVBAR.aria.openMenu}
+            aria-expanded={menuOpen}
+            onClick={() => {
+              setSearchOpen(false);
+              setMenuOpen((open) => !open);
+            }}
+          >
+            {menuOpen ? (
+              <X size={20} aria-hidden="true" />
+            ) : (
+              <Menu size={20} aria-hidden="true" />
+            )}
+          </button>
         </div>
+
+        {menuOpen && (
+          <div className="public-navbar__mobile-menu">
+            {NAVBAR.links.map(({ label, to }) => (
+              <Link
+                key={to}
+                to={to}
+                onClick={closeMobileMenu}
+                className="public-navbar__mobile-link"
+              >
+                {label}
+              </Link>
+            ))}
+            {!usuario && (
+              <>
+                <Link
+                  to={ROUTES.login}
+                  onClick={closeMobileMenu}
+                  className="public-navbar__mobile-link"
+                >
+                  {NAVBAR.aria.login}
+                </Link>
+                <Link
+                  to={ROUTES.register}
+                  onClick={closeMobileMenu}
+                  className="public-navbar__mobile-link"
+                >
+                  {NAVBAR.aria.register}
+                </Link>
+              </>
+            )}
+          </div>
+        )}
       </nav>
     </header>
   );

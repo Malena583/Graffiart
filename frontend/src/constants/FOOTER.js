@@ -1,13 +1,28 @@
 import { ROUTES } from "./ROUTES";
 
 export const FOOTER = {
-  storeLinks: [
-    { label: "Todos los productos", to: ROUTES.products },
-    { label: "Configurador", to: ROUTES.configurator },
-  ],
-  helpLinks: [
-    { label: "Mi perfil", to: ROUTES.profile },
-    { label: "Carrito", to: ROUTES.cart },
+  columns: [
+    {
+      title: "Tienda",
+      links: [
+        { label: "Todos los productos", to: ROUTES.products },
+        { label: "Configurador", to: ROUTES.configurator },
+      ],
+    },
+    {
+      title: "Pedidos",
+      links: [
+        { label: "Seguir pedido", to: ROUTES.tracking },
+        { label: "Carrito", to: ROUTES.cart },
+      ],
+    },
+    {
+      title: "Cuenta",
+      links: [
+        { label: "Mi perfil", to: ROUTES.profile },
+        { label: "Ingresar", to: ROUTES.login },
+      ],
+    },
   ],
   description: "Accesorios para llevar tu setup al siguiente nivel.",
   social: {
@@ -15,16 +30,6 @@ export const FOOTER = {
     facebook: "Facebook",
     instagramUrl: "https://www.instagram.com/",
     facebookUrl: "https://www.facebook.com/",
-  },
-  store: {
-    title: "Tienda",
-  },
-  help: {
-    title: "Mi cuenta",
-  },
-  shipping: {
-    title: "Envíos a todo el país",
-    description: "Consultá las condiciones de envío.",
   },
   copyright: "GraffiArt. Todos los derechos reservados.",
 };

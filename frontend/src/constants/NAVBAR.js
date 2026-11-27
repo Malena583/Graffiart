@@ -4,7 +4,7 @@ export const NAVBAR = {
   links: [
     { label: "Inicio", to: ROUTES.home },
     { label: "Configurador", to: ROUTES.configurator },
-    { label: "Productos", to: ROUTES.products },
+    { label: "Catálogo", to: ROUTES.products },
     { label: "Seguir pedido", to: ROUTES.tracking },
   ],
   // Botón que solo ve un ADMIN autenticado mientras recorre el sitio público
@@ -15,5 +15,9 @@ export const NAVBAR = {
     login: "Ingresar",
     register: "Registrarme",
     cart: "Carrito",
+    search: "Buscar productos",
+    closeSearch: "Cerrar búsqueda",
+    openMenu: "Abrir menú",
+    closeMenu: "Cerrar menú",
   },
 };
