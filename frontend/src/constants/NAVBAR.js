@@ -6,10 +6,8 @@ export const NAVBAR = {
     { label: "Configurador", to: ROUTES.configurator },
     { label: "Productos", to: ROUTES.products },
   ],
-  adminLinks: [
-    { label: "Inventario", to: ROUTES.inventory },
-    { label: "Administración", to: ROUTES.admin },
-  ],
+  // Botón que solo ve un ADMIN autenticado mientras recorre el sitio público
+  backToAdmin: { label: "Volver a administración", to: ROUTES.admin },
   categories: {
     label: "Categorías",
     loading: "Cargando categorías...",
@@ -20,6 +18,7 @@ export const NAVBAR = {
     profile: "Mi perfil",
     logout: "Cerrar sesión",
     login: "Ingresar",
+    register: "Registrarme",
     cart: "Carrito",
   },
 };

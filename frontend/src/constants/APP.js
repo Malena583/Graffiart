@@ -5,6 +5,8 @@ export const CURRENCY = "ARS";
 
 export const ROLES = {
   admin: "ADMIN",
+  cliente: "CLIENTE",
+  tecnico: "TECNICO",
 };
 
 export const STORAGE_KEYS = {

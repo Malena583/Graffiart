@@ -1,4 +1,9 @@
 const { repo } = require('../lib/data-source');
+const {
+  CANTIDAD_MAXIMA,
+  MENSAJES_STOCK,
+  normalizarCantidad,
+} = require('../lib/validacionStock');
 
 const RELACIONES_CARRITO = { itemcarrito: { gabinete: true, disenoguardado: true } };
 const ORDEN_ITEMS = { itemcarrito: { createdAt: 'DESC' } };
@@ -10,10 +15,10 @@ function buscarCarrito(where) {
 async function actualizarCantidadItem(req, res){
   try {
     const { id } = req.params;
-    const { cantidad } = req.body;
+    const cantidadNormalizada = normalizarCantidad(req.body?.cantidad);
 
-    if (!cantidad || parseInt(cantidad) <= 0) {
-      return res.status(400).json({ error: 'La cantidad debe ser mayor a 0'});
+    if (cantidadNormalizada === null) {
+      return res.status(400).json({ error: MENSAJES_STOCK.cantidadCarritoInvalida });
     }
 
     const itemExistente = await repo('itemcarrito').findOneBy({
@@ -25,7 +30,7 @@ async function actualizarCantidadItem(req, res){
       return res.status(400).json({ error: 'Item no encontrado en el carrito'});
     }
 
-    await repo('itemcarrito').update({ id }, { cantidad: parseInt(cantidad) });
+    await repo('itemcarrito').update({ id }, { cantidad: cantidadNormalizada });
 
     const carritoActualizado = await buscarCarrito({ usuarioId: req.usuario.id });
 
@@ -106,6 +111,12 @@ async function agregarItem(req, res) {
             return res.status(400).json({ error: 'No se especificó ningún producto o diseño para agregar al carrito.'})
         }
 
+        const cantidadAEnviar = normalizarCantidad(cantidad);
+
+        if (cantidadAEnviar === null) {
+            return res.status(400).json({ error: MENSAJES_STOCK.cantidadCarritoInvalida });
+        }
+
         let precioUnitario = 0;
         let gabinete = null;
         let diseno = null;
@@ -144,9 +155,11 @@ async function agregarItem(req, res) {
       ...(gabineteId ? { gabineteId } : { disenoGuardadoId }),
     });
 
-    const cantidadAEnviar = parseInt(cantidad) > 0 ? parseInt(cantidad) : 1;
-
     if (itemExistente) {
+      if (itemExistente.cantidad + cantidadAEnviar > CANTIDAD_MAXIMA) {
+        return res.status(400).json({ error: MENSAJES_STOCK.cantidadCarritoExcedida });
+      }
+
       await repo('itemcarrito').update(
         { id: itemExistente.id },
         { cantidad: itemExistente.cantidad + cantidadAEnviar }

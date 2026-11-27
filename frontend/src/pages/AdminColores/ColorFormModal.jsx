@@ -2,10 +2,8 @@ import Button from "../../components/Button/Button";
 import Feedback from "../../components/Feedback/Feedback";
 import Modal from "../../components/Modal/Modal";
 import TextField from "../../components/TextField/TextField";
-import { COLOR_DEFAULT_HEX, COLOR_FORM } from "../../constants/COLORES";
+import { COLOR_FORM } from "../../constants/COLORES";
 import { MESSAGES } from "../../constants/MESSAGES";
-
-const HEX = /^#[0-9A-Fa-f]{6}$/;
 
 // Ventana con el formulario para crear o editar un color.
 // Props:
@@ -26,15 +24,6 @@ const ColorFormModal = ({
   error,
 }) => {
   const F = COLOR_FORM.fields;
-  const pickerValue = HEX.test(values.codigoHex ?? "")
-    ? values.codigoHex
-    : COLOR_DEFAULT_HEX;
-
-  // El selector de color actualiza el campo de texto del código
-  const handlePicker = (event) =>
-    onChange({
-      target: { name: "codigoHex", value: event.target.value.toUpperCase() },
-    });
 
   return (
     <Modal
@@ -53,22 +42,16 @@ const ColorFormModal = ({
             {...F.nombre}
           />
 
-          <div className="flex items-end gap-3">
-            <div className="flex-1">
-              <TextField
-                id={F.codigoHex.name}
-                value={values.codigoHex ?? ""}
-                onChange={onChange}
-                {...F.codigoHex}
-              />
-            </div>
-            <input
-              type="color"
-              aria-label={COLOR_FORM.pickerLabel}
-              value={pickerValue}
-              onChange={handlePicker}
-              className="h-10 w-12 cursor-pointer rounded border border-neutral-300 bg-white p-1"
+          <div>
+            <TextField
+              id={F.codigoPantone.name}
+              value={values.codigoPantone ?? ""}
+              onChange={onChange}
+              {...F.codigoPantone}
             />
+            <p className="mt-1 text-xs text-neutral-500">
+              Solo se admite el formato numérico terminado en C.
+            </p>
           </div>
 
           <div className="sm:col-span-2">

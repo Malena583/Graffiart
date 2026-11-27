@@ -11,14 +11,6 @@ const nonNegative = (label) =>
     .min(0, V.nonNegative(label))
     .required(V.required(label));
 
-const positiveInteger = (label) =>
-  yup
-    .number()
-    .typeError(V.number(label))
-    .integer(V.integer(label))
-    .min(1, V.greaterThanZero(label))
-    .required(V.required(label));
-
 export const categoriaSchema = yup.object({
   nombre: text(L.name),
   descripcion: optionalText,
@@ -43,8 +35,8 @@ export const materialSchema = yup.object({
   codigo: text(L.code),
   categoria: text(L.category),
   unidadMedida: text(L.unit),
-  stockActual: positiveInteger(L.currentStock),
-  stockMinimo: positiveInteger(L.minStock),
+  stockActual: nonNegative(L.currentStock).integer(V.integer(L.currentStock)),
+  stockMinimo: nonNegative(L.minStock).integer(V.integer(L.minStock)),
   costoUnitario: yup
     .number()
     .transform((value, original) => (original === "" ? null : value))

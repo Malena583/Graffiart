@@ -1,38 +1,72 @@
-import { MATERIAL_FORM } from "./FORMS";
-
-// Un accesorio es un material del inventario cuya categoría es ACCESORIO.
-// Es la misma condición que usan el Configurador y el backend.
 export const ACCESORIO_CATEGORIA = "ACCESORIO";
-
-// Campos del material que se editan desde la sección Accesorios.
-// El stock NO está aquí: se gestiona únicamente desde Inventario.
-const FIELD_NAMES = [
-  "nombre",
-  "codigo",
-  "unidadMedida",
-  "costoUnitario",
-  "descripcion",
-];
 
 export const ACCESORIO_FORM = {
   initialValues: {
     nombre: "",
-    codigo: "",
-    unidadMedida: MATERIAL_FORM.initialValues.unidadMedida,
+    categoriaId: "",
     costoUnitario: "",
+    precioVenta: "",
+    stockActual: "0",
+    stockMinimo: "0",
     descripcion: "",
   },
-  // Se reutilizan los campos, etiquetas y opciones que ya usa Inventario
-  fields: MATERIAL_FORM.fields
-    .filter((field) => FIELD_NAMES.includes(field.name))
-    .map((field) =>
-      field.name === "descripcion" ? { ...field, half: false } : field,
-    ),
+  fields: [
+    { name: "nombre", label: "Nombre", maxLength: 150, half: true },
+    {
+      name: "categoriaId",
+      label: "Categoría",
+      type: "select",
+      placeholder: "Seleccioná una categoría",
+      options: [],
+      half: true,
+    },
+    {
+      name: "costoUnitario",
+      label: "Costo unitario",
+      type: "number",
+      min: "0",
+      step: "0.01",
+      half: true,
+    },
+    {
+      name: "precioVenta",
+      label: "Precio de venta",
+      type: "number",
+      min: "0",
+      step: "0.01",
+      half: true,
+    },
+    {
+      name: "stockMinimo",
+      label: "Stock mínimo",
+      type: "number",
+      min: "0",
+      step: "1",
+      half: true,
+    },
+    {
+      name: "stockActual",
+      label: "Stock inicial",
+      type: "number",
+      min: "0",
+      step: "1",
+      half: true,
+    },
+    {
+      name: "descripcion",
+      label: "Descripción",
+      type: "textarea",
+      maxLength: 2000,
+    },
+  ],
   columns: {
     name: "Nombre",
-    code: "Código",
+    category: "Categoría",
     cost: "Costo unitario",
-    stock: "Stock",
+    price: "Precio de venta",
+    currentStock: "Stock actual",
+    minimumStock: "Stock mínimo",
+    status: "Estado",
     actions: "Acciones",
   },
   pageTitle: "Accesorios",
@@ -41,29 +75,44 @@ export const ACCESORIO_FORM = {
   editTitle: "Editar accesorio",
   createLabel: "Crear",
   emptyText: "Todavía no hay accesorios registrados.",
+  categoryTitle: "Categorías de accesorios",
+  createCategoryButton: "Crear categoría",
+  emptyCategories: "Todavía no hay categorías de accesorios registradas.",
+  statusActive: "Activo",
+  statusInactive: "Inactivo",
+  activate: "Activar",
+  deactivate: "Desactivar",
 };
 
 export const ACCESORIO_MESSAGES = {
   subtitle:
-    "Administrá los accesorios del inventario. El stock se controla desde Inventario.",
+    "Administrá los accesorios comerciales. El stock se controla mediante movimientos de inventario.",
   loadError: "No se pudieron cargar los accesorios.",
   saveError: "No se pudo guardar el accesorio.",
-  deleteError: "No se pudo eliminar el accesorio.",
+  statusError: "No se pudo cambiar el estado del accesorio.",
   created: "Accesorio creado correctamente.",
   updated: "Accesorio actualizado correctamente.",
-  deleted: "Accesorio eliminado correctamente.",
+  activated: (nombre) => `Accesorio «${nombre}» activado.`,
+  deactivated: (nombre) => `Accesorio «${nombre}» desactivado.`,
   authError:
-    "Necesitás iniciar sesión como administrador para modificar accesorios.",
-  duplicateCode: "Ya existe un artículo del inventario con ese código.",
-  confirmDeleteTitle: "Eliminar accesorio",
-  confirmDeleteText: (nombre) =>
-    `¿Seguro que querés eliminar el accesorio «${nombre}»?`,
-  confirmDeleteNote:
-    "Si tiene movimientos de inventario asociados, no se podrá eliminar.",
-  stockNoteCreate:
-    "El stock se carga desde Inventario. Al crear el accesorio comienza en 0.",
-  stockNoteEdit: "El stock solo se modifica desde Inventario.",
-  inventoryLink: "Ir a Inventario",
+    "Necesitás iniciar sesión como administrador para administrar accesorios y categorías.",
   currentStock: "Stock actual",
   minStock: "Stock mínimo",
+  stockNoteCreate:
+    "El stock inicial mayor a cero se registra como un movimiento de entrada.",
+  stockNoteEdit:
+    "El stock actual no se modifica desde este formulario; usá Movimientos de inventario.",
+  inventoryLink: "Ir a Inventario",
+  selectActiveCategory:
+    "Elegí una categoría activa para poder guardar el accesorio.",
+  noActiveCategories:
+    "No hay categorías activas. Creá o activá una categoría antes de guardar.",
+  inactiveCategory: "inactiva; elegí una categoría activa",
+  categoryLoadError: "No se pudieron cargar las categorías de accesorios.",
+  categorySaveError: "No se pudo guardar la categoría.",
+  categoryStatusError: "No se pudo cambiar el estado de la categoría.",
+  categoryCreated: "Categoría de accesorio creada correctamente.",
+  categoryUpdated: "Categoría de accesorio actualizada correctamente.",
+  categoryActivated: (nombre) => `Categoría «${nombre}» activada.`,
+  categoryDeactivated: (nombre) => `Categoría «${nombre}» desactivada.`,
 };

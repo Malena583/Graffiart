@@ -1,18 +1,48 @@
 import * as yup from "yup";
 import { FIELD_LABELS as L, VALIDATION as V } from "../constants/VALIDATION";
+import { categoriaSchema } from "./entities";
 
 const text = (label) => yup.string().trim().required(V.required(label));
+const MAX_STOCK = 2147483647;
+const MAX_PRICE = 99999999.99;
 
-// Igual que materialSchema pero sin stock: el stock se gestiona en Inventario.
 export const accesorioSchema = yup.object({
-  nombre: text(L.name),
-  codigo: text(L.code),
-  unidadMedida: text(L.unit),
+  nombre: text(L.name).max(150),
+  categoriaId: text(L.category).max(191),
   costoUnitario: yup
     .number()
+    .transform((value, original) => (original === "" ? undefined : value))
     .typeError(V.number(L.unitCost))
-    .transform((value, original) => (original === "" ? null : value))
-    .nullable()
-    .min(0, V.nonNegative(L.unitCost)),
-  descripcion: yup.string().trim().default(""),
+    .min(0, V.nonNegative(L.unitCost))
+    .max(MAX_PRICE)
+    .required(V.required(L.unitCost)),
+  precioVenta: yup
+    .number()
+    .transform((value, original) => (original === "" ? undefined : value))
+    .typeError(V.number("El precio de venta"))
+    .min(0, V.nonNegative("El precio de venta"))
+    .max(MAX_PRICE)
+    .required(V.required("El precio de venta")),
+  stockActual: yup
+    .number()
+    .transform((value, original) => (original === "" ? 0 : value))
+    .typeError(V.number(L.currentStock))
+    .integer(V.integer(L.currentStock))
+    .min(0, V.nonNegative(L.currentStock))
+    .max(MAX_STOCK)
+    .default(0),
+  stockMinimo: yup
+    .number()
+    .transform((value, original) => (original === "" ? undefined : value))
+    .typeError(V.number(L.minStock))
+    .integer(V.integer(L.minStock))
+    .min(0, V.nonNegative(L.minStock))
+    .max(MAX_STOCK)
+    .required(V.required(L.minStock)),
+  descripcion: yup.string().trim().max(2000).default(""),
+});
+
+export const categoriaAccesorioSchema = categoriaSchema.shape({
+  nombre: text(L.name).max(100),
+  descripcion: yup.string().trim().max(2000).default(""),
 });

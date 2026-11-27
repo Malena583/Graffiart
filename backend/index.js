@@ -13,6 +13,11 @@ const tamanoRoutes = require('./src/routes/tamano.routes');
 const colorRoutes = require('./src/routes/Color.routes');
 const inventarioRoutes = require('./src/routes/inventario.routes');
 const pedidoRoutes = require('./src/routes/pedido.routes');
+const notificacionRoutes = require('./src/routes/notificacion.routes');
+const categoriasAccesoriosRoutes = require('./src/routes/categoriasAccesorios.routes');
+const accesoriosRoutes = require('./src/routes/accesorios.routes');
+const categoriasComponentesRoutes = require('./src/routes/categoriasComponentes.routes');
+const componentesPCRoutes = require('./src/routes/componentesPC.routes');
 const { initDataSource } = require('./src/lib/data-source');
 
 const app = express();
@@ -36,6 +41,11 @@ app.use('/api/disenos', disenoRoutes);
 app.use('/api/carrito', carritoRoutes);
 app.use('/api/gabinetes', gabineteRoutes);
 app.use('/api/pedidos', pedidoRoutes);
+app.use('/api/notificaciones', notificacionRoutes);
+app.use('/api/categorias-accesorios', categoriasAccesoriosRoutes);
+app.use('/api/accesorios', accesoriosRoutes);
+app.use('/api/categorias-componentes', categoriasComponentesRoutes);
+app.use('/api/componentes-pc', componentesPCRoutes);
 
 const PORT = process.env.PORT || 3000;
 initDataSource()

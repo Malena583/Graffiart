@@ -62,7 +62,7 @@ const ProductoDetalle = () => {
   ];
 
   return (
-    <MainContainer width="md">
+    <MainContainer width="xl">
       <div className="w-32">
         <Button variant="mutedText" onClick={() => navigate(-1)}>
           {M.back}

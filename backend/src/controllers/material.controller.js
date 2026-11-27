@@ -1,4 +1,5 @@
 const { AppDataSource, repo } = require('../lib/data-source');
+const { registrarEventosInventario } = require('../lib/notificacionInventario');
  
 const CATEGORIAS = ['MDF', 'MELAMINA', 'METAL', 'VIDRIO', 'ACERO', 'ACCESORIO', 'OTRO'];
 const UNIDADES = ['UNIDAD', 'KG', 'M', 'M2', 'CM', 'LATA', 'BOLSA'];
@@ -154,7 +155,7 @@ async function crearMaterial(req, res) {
       );
  
       if (stockInicial > 0) {
-        await movimientoRepo.save(
+        const movimiento = await movimientoRepo.save(
           movimientoRepo.create({
             materialId: guardado.id,
             tipo: 'ENTRADA',
@@ -164,6 +165,14 @@ async function crearMaterial(req, res) {
             usuarioId: req.usuario?.id || null,
           }),
         );
+        await registrarEventosInventario({
+          manager,
+          entidad: 'material',
+          articulo: guardado,
+          stockAnterior: 0,
+          stockNuevo: stockInicial,
+          movimiento,
+        });
       }
  
       return guardado;

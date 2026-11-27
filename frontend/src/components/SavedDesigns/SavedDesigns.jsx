@@ -3,10 +3,32 @@ import useDisenos from "../../hooks/useDisenos";
 import Button from "../Button/Button";
 import Feedback from "../Feedback/Feedback";
 import TextField from "../TextField/TextField";
+import {
+  hasColorReference,
+  hasPantoneColorAssociation,
+  PANTONE_COLOR_UPDATE_REQUIRED,
+} from "../../hooks/useConfigurador";
 
 const M = MESSAGES.designs;
 
+const parsearConfiguracion = (configuracion) => {
+  if (typeof configuracion !== "string") {
+    return configuracion && typeof configuracion === "object"
+      ? configuracion
+      : null;
+  }
+  try {
+    const parsed = JSON.parse(configuracion);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? parsed
+      : null;
+  } catch {
+    return null;
+  }
+};
+
 const formatConfigSummary = (configuracion) => {
+  configuracion = parsearConfiguracion(configuracion);
   if (!configuracion) return M.noConfig;
 
   const items = [];
@@ -22,9 +44,13 @@ const formatConfigSummary = (configuracion) => {
       `Material: ${Array.isArray(materiales) ? materiales.join(", ") : materiales}`,
     );
   }
-  // colorNombre es el nombre legible; "color" puede ser solo el id del color.
-  const color = configuracion.colorNombre || configuracion.color;
-  if (color) items.push(`Color: ${color}`);
+  if (hasColorReference(configuracion)) {
+    items.push(
+      hasPantoneColorAssociation(configuracion)
+        ? `Color: ${configuracion.colorNombre || "Color"} · Pantone Solid Coated ${configuracion.codigoPantone}`
+        : "Color pendiente de revisión Pantone",
+    );
+  }
   const accesorios =
     configuracion.accesoriosNombres || configuracion.accesorios;
   if (accesorios?.length) {
@@ -43,19 +69,38 @@ const formatConfigSummary = (configuracion) => {
 //   onRename: qué hacer al tocar "Renombrar"
 //   onDelete: qué hacer al tocar "Eliminar"
 const DesignItem = ({ diseno, onLoad, onRename, onDelete }) => {
+  const configuracion = parsearConfiguracion(diseno.configuracion);
+  const hasLegacyColor =
+    hasColorReference(configuracion) &&
+    !hasPantoneColorAssociation(configuracion);
+
   return (
     <li className="flex flex-col justify-between gap-2 rounded-lg border border-neutral-200 bg-neutral-50 p-3 md:flex-row md:items-center">
       <div className="min-w-0 flex-1">
         <div className="font-semibold text-neutral-900">{diseno.nombre}</div>
         <div className="text-xs text-neutral-500">
-          {formatConfigSummary(diseno.configuracion)}
+          {formatConfigSummary(configuracion)}
         </div>
+        {!configuracion && (
+          <div className="mt-1 text-xs font-medium text-red-700" role="alert">
+            No se pudo leer la configuración guardada.
+          </div>
+        )}
+        {hasLegacyColor && (
+          <div className="mt-1 text-xs font-medium text-amber-700" role="status">
+            Referencia Pantone pendiente de revisión al abrir.
+          </div>
+        )}
         <div className="mt-1 text-[11px] text-neutral-400">
           {new Date(diseno.updatedAt).toLocaleString()}
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <Button variant="compact" onClick={() => onLoad(diseno.configuracion)}>
+        <Button
+          variant="compact"
+          onClick={() => onLoad(configuracion)}
+          disabled={!configuracion}
+        >
           {MESSAGES.actions.open}
         </Button>
         <Button variant="linkEdit" onClick={() => onRename(diseno.id, diseno.nombre)}>
@@ -94,6 +139,10 @@ const SavedDesigns = ({
     renombrar,
     borrar,
   } = useDisenos(seleccion);
+  const colorNeedsUpdate =
+    Boolean(seleccion?.[PANTONE_COLOR_UPDATE_REQUIRED]) ||
+    (hasColorReference(seleccion) &&
+      !hasPantoneColorAssociation(seleccion));
 
   return (
     <section className="rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
@@ -101,6 +150,11 @@ const SavedDesigns = ({
 
       {error && <Feedback type="error">{error}</Feedback>}
       {success && <Feedback type="success">{success}</Feedback>}
+      {colorNeedsUpdate && (
+        <Feedback type="error">
+          Elegí un color Pantone vigente o quitá el color anterior antes de guardar.
+        </Feedback>
+      )}
 
       {!compact && nombreExterno === undefined && (
         <div className="mb-4 flex items-end gap-2">
@@ -117,7 +171,7 @@ const SavedDesigns = ({
             <Button
               variant="compact"
               onClick={guardar}
-              disabled={saving || !nombre.trim()}
+              disabled={saving || !nombre.trim() || colorNeedsUpdate}
             >
               {saving ? MESSAGES.actions.saving : MESSAGES.actions.save}
             </Button>
@@ -129,7 +183,7 @@ const SavedDesigns = ({
           <Button
             variant="compact"
             onClick={() => guardar(nombreExterno)}
-            disabled={saving || !nombreExterno.trim()}
+            disabled={saving || !nombreExterno.trim() || colorNeedsUpdate}
           >
             {saving ? MESSAGES.actions.saving : MESSAGES.actions.save}
           </Button>

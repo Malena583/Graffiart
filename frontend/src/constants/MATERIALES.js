@@ -30,6 +30,7 @@ const CATEGORY_LABELS = {
   METAL: "Metal",
   VIDRIO: "Vidrio",
   ACERO: "Acero",
+  ACCESORIO: "Accesorio",
   OTRO: "Otro",
 };
  
@@ -52,7 +53,7 @@ export const MATERIAL_ADMIN = {
     activo: "true",
     descripcion: "",
   },
-  // createOnly: el campo solo aparece al crear (el stock luego se mueve con "Stock")
+  // createOnly: el campo solo aparece al crear (el stock luego se mueve desde Inventario)
   fields: [
     { name: "nombre", label: "Nombre", maxLength: 150, half: true },
     { name: "codigo", label: "Código", maxLength: 50, half: true },
@@ -117,6 +118,8 @@ export const MATERIAL_ADMIN = {
     unit: "Unidad",
     cost: "Costo",
     stock: "Stock",
+    currentStock: "Stock actual",
+    minStock: "Stock mínimo",
     status: "Estado",
     actions: "Acciones",
   },
@@ -135,9 +138,24 @@ export const MATERIAL_ADMIN = {
   emptyText: "Todavía no hay materiales registrados.",
 };
  
+// Textos de la sección Inventario (consulta y control de existencias).
+export const INVENTARIO_ADMIN = {
+  subtitle:
+    "Consultá las existencias de materiales y accesorios y registrá entradas, salidas y ajustes.",
+  emptyText: "Todavía no hay materiales ni accesorios registrados.",
+};
+ 
 export const STOCK_FORM = {
   title: (nombre) => `Movimiento de stock · ${nombre}`,
+  selectTitle: "Registrar movimiento de stock",
+  openButton: "Registrar movimiento",
   fields: {
+    articulo: {
+      name: "articuloId",
+      label: "Material o accesorio",
+      type: "select",
+      placeholder: "Seleccioná un material o accesorio",
+    },
     tipo: {
       name: "tipo",
       label: "Tipo de movimiento",
@@ -163,6 +181,15 @@ export const STOCK_FORM = {
       maxLength: 191,
     },
   },
+  // Etiqueta del campo cantidad según el tipo de movimiento
+  quantityLabels: {
+    ENTRADA: "Cantidad a ingresar",
+    SALIDA: "Cantidad a retirar",
+    AJUSTE: "Stock real disponible",
+  },
+  articuloOption: (m) =>
+    `${m.nombre} (${m.codigo}) · stock: ${m.stockActual} ${m.unidadMedida}`,
+  selectRequired: "Seleccioná el material o accesorio.",
   initialValues: { tipo: "ENTRADA", cantidad: "", motivo: "" },
   currentStock: "Stock actual",
   resultingStock: "Stock resultante",
@@ -193,5 +220,5 @@ export const MATERIAL_MESSAGES = {
   stockNoteCreate:
     "El stock inicial se registra como un movimiento de entrada en el inventario.",
   stockNoteEdit: (stock, unidad) =>
-    `Stock actual: ${stock} ${unidad}. Para modificarlo usá la acción «Stock» de la tabla: así queda registrado el movimiento.`,
+    `Stock actual: ${stock} ${unidad}. Para modificarlo registrá un movimiento desde la sección Inventario: así queda guardado en el historial.`,
 };

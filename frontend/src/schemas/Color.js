@@ -1,6 +1,10 @@
 
 import * as yup from "yup";
-import { COLOR_HEX_PATTERN, COLOR_LABELS as L } from "../constants/COLORES";
+import {
+  COLOR_PANTONE_PATTERN,
+  COLOR_LABELS as L,
+  COLOR_MESSAGES,
+} from "../constants/COLORES";
 import { VALIDATION as V } from "../constants/VALIDATION";
  
 const MAX_NOMBRE = 50;
@@ -11,16 +15,28 @@ export const colorSchema = yup.object({
     .trim()
     .required(V.required(L.name))
     .max(MAX_NOMBRE, `${L.name} no puede superar los ${MAX_NOMBRE} caracteres.`),
-  codigoHex: yup
+  codigoPantone: yup
     .string()
     .transform((value) =>
-      typeof value === "string" ? value.trim().toUpperCase() : value,
+      typeof value === "string"
+        ? value.trim().toUpperCase().replace(/\s+/g, " ")
+        : value,
     )
-    .required(V.required(L.hex))
-    .matches(
-      COLOR_HEX_PATTERN,
-      "El código hexadecimal debe tener el formato #RRGGBB (por ejemplo, #FF0000).",
-    ),
+    .transform((value) => (value === "" ? null : value))
+    .nullable()
+    .when("activo", {
+      is: true,
+      then: (schema) =>
+        schema
+          .required(V.required(L.pantone))
+          .matches(COLOR_PANTONE_PATTERN, COLOR_MESSAGES.pantoneFormatError),
+      otherwise: (schema) =>
+        schema.test(
+          "pantone-solid-coated-format",
+          COLOR_MESSAGES.pantoneFormatError,
+          (value) => !value || COLOR_PANTONE_PATTERN.test(value),
+        ),
+    }),
   activo: yup
     .boolean()
     .transform((value, original) => original === true || original === "true"),

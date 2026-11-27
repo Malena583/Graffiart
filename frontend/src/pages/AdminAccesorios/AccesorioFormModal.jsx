@@ -29,7 +29,24 @@ const AccesorioFormModal = ({
   saving,
   error,
   stock,
+  categories = [],
+  categoriesLoading = false,
 }) => {
+  const activeCategories = categories.filter((category) => category.activo);
+  const selectedCategoryIsActive = activeCategories.some(
+    (category) => category.id === values.categoriaId,
+  );
+  const categoryOptions = categories
+    .filter(
+      (category) => category.activo || category.id === values.categoriaId,
+    )
+    .map((category) => ({
+      value: category.id,
+      label: category.activo
+        ? category.nombre
+        : `${category.nombre} (${M.inactiveCategory})`,
+    }));
+
   return (
     <Modal
       title={editing ? ACCESORIO_FORM.editTitle : ACCESORIO_FORM.createTitle}
@@ -39,26 +56,36 @@ const AccesorioFormModal = ({
     >
       <form onSubmit={onSubmit} noValidate className="space-y-5">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {ACCESORIO_FORM.fields.map(({ half, ...field }, index) => (
-            <div key={field.name} className={half ? "" : "sm:col-span-2"}>
-              <TextField
-                id={field.name}
-                value={values[field.name] ?? ""}
-                onChange={onChange}
-                autoFocus={index === 0}
-                {...field}
-              />
-            </div>
-          ))}
+          {ACCESORIO_FORM.fields
+            .filter(({ name }) => !editing || name !== "stockActual")
+            .map(({ half, ...field }, index) => (
+              <div
+                key={field.name}
+                className={half ? "" : "sm:col-span-2"}
+              >
+                <TextField
+                  id={field.name}
+                  value={values[field.name] ?? ""}
+                  onChange={onChange}
+                  autoFocus={index === 0}
+                  {...field}
+                  {...(field.name === "categoriaId"
+                    ? {
+                        options: categoryOptions,
+                        disabled:
+                          categoriesLoading || activeCategories.length === 0,
+                      }
+                    : {})}
+                />
+              </div>
+            ))}
         </div>
 
-        {/* El stock viene del inventario y no se edita aquí */}
         <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-sm text-neutral-700">
           {editing && stock && (
             <p className="mb-1">
               <strong>{M.currentStock}:</strong> {stock.stockActual}{" "}
-              {stock.unidadMedida} · <strong>{M.minStock}:</strong>{" "}
-              {stock.stockMinimo} {stock.unidadMedida}
+              · <strong>{M.minStock}:</strong> {stock.stockMinimo}
             </p>
           )}
           <p>
@@ -71,15 +98,25 @@ const AccesorioFormModal = ({
             </Link>
           </p>
         </div>
+        {!categoriesLoading && !selectedCategoryIsActive && (
+          <p className="text-sm text-amber-800" role="status">
+            {activeCategories.length === 0
+              ? M.noActiveCategories
+              : M.selectActiveCategory}
+          </p>
+        )}
 
-        {/* El error va junto a los botones para que se vea sin hacer scroll */}
         {error && <Feedback type="error">{error}</Feedback>}
 
         <div className="flex justify-end gap-3">
           <Button variant="secondary" onClick={onCancel} disabled={saving}>
             {MESSAGES.actions.cancel}
           </Button>
-          <Button type="submit" variant="compact" disabled={saving}>
+          <Button
+            type="submit"
+            variant="compact"
+            disabled={saving || !selectedCategoryIsActive}
+          >
             {editing ? MESSAGES.actions.saveChanges : ACCESORIO_FORM.createLabel}
           </Button>
         </div>

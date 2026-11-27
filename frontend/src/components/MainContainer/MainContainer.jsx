@@ -1,15 +1,16 @@
 const WIDTHS = {
   sm: "max-w-md",
   md: "max-w-3xl",
-  lg: "max-w-5xl",
-  xl: "max-w-6xl",
+  lg: "max-w-full",
+  xl: "max-w-full",
 };
 
 // Contenedor principal de cada página: pone el fondo, centra el contenido y muestra el título.
 // Props:
 //   title: título de la página
 //   subtitle: texto chico debajo del título
-//   width: ancho del contenido: sm, md, lg o xl
+//   width: ancho del contenido: sm y md (angostos, para formularios y mensajes);
+//          lg y xl ocupan todo el ancho disponible de la pantalla
 //   centered: si es true, centra el contenido en el medio de la pantalla
 //   actions: elementos a la derecha del título, como un botón
 //   children: el contenido de la página
@@ -23,7 +24,7 @@ const MainContainer = ({
 }) => {
   return (
     <main
-      className={`flex-1 bg-neutral-100 px-4 py-8 ${
+      className={`flex-1 bg-neutral-100 px-4 py-8 sm:px-8 lg:px-12 ${
         centered ? "flex items-center justify-center" : ""
       }`}
     >

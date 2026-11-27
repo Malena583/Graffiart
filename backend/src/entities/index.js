@@ -1,4 +1,5 @@
 const { EntitySchema } = require('typeorm');
+const compatibilidadEntities = require('./compatibilidad.entities');
 
 const id = { type: 'varchar', length: 191, primary: true, generated: 'uuid' };
 const createdAt = { type: 'datetime', precision: 3, createDate: true, default: () => 'CURRENT_TIMESTAMP(3)' };
@@ -17,13 +18,20 @@ const Usuario = new EntitySchema({
     telefono: { type: 'varchar', length: 191, nullable: true },
     fechaRegistro: { type: 'datetime', precision: 3, createDate: true, default: () => 'CURRENT_TIMESTAMP(3)' },
     emailVerificado: { type: 'boolean', default: false },
-    rol: { type: 'enum', enum: ['CLIENTE', 'ADMIN'], default: 'CLIENTE' },
+    // CAMBIO: se agrega TECNICO al enum y la columna activo (ver migración 1793300000000)
+    rol: { type: 'enum', enum: ['CLIENTE', 'ADMIN', 'TECNICO'], default: 'CLIENTE' },
+    activo: { type: 'boolean', default: true },
   },
   relations: {
     carrito: { type: 'one-to-one', target: 'carrito', inverseSide: 'usuario' },
     disenoguardado: { type: 'one-to-many', target: 'disenoguardado', inverseSide: 'usuario' },
     inventariomovimiento: { type: 'one-to-many', target: 'inventariomovimiento', inverseSide: 'usuario' },
     pedidos: { type: 'one-to-many', target: 'pedido', inverseSide: 'usuario' },
+    notificacionlecturas: {
+      type: 'one-to-many',
+      target: 'notificacionlectura',
+      inverseSide: 'administrador',
+    },
   },
 });
 
@@ -142,6 +150,31 @@ const Gabinete = new EntitySchema({
     },
     inventariomovimiento: { type: 'one-to-many', target: 'inventariomovimiento', inverseSide: 'gabinete' },
     itemcarrito: { type: 'one-to-many', target: 'itemcarrito', inverseSide: 'gabinete' },
+    perfilTecnico: {
+      type: 'one-to-one',
+      target: 'PerfilTecnicoGabinete',
+      inverseSide: 'gabinete',
+    },
+    formatosMotherboard: {
+      type: 'one-to-many',
+      target: 'GabineteFormatoMotherboard',
+      inverseSide: 'gabinete',
+    },
+    formatosFuente: {
+      type: 'one-to-many',
+      target: 'GabineteFormatoFuente',
+      inverseSide: 'gabinete',
+    },
+    posicionesMontaje: {
+      type: 'one-to-many',
+      target: 'PosicionMontajeGabinete',
+      inverseSide: 'gabinete',
+    },
+    equipamientoFabrica: {
+      type: 'one-to-many',
+      target: 'EquipamientoFabricaGabinete',
+      inverseSide: 'gabinete',
+    },
   },
 });
 
@@ -183,6 +216,151 @@ const Material = new EntitySchema({
   },
 });
 
+const CategoriaAccesorio = new EntitySchema({
+  name: 'CategoriaAccesorio',
+  tableName: 'categoriaaccesorio',
+  columns: {
+    id,
+    nombre: { type: 'varchar', length: 100, unique: true },
+    descripcion: { type: 'text', nullable: true },
+    activo: { type: 'boolean', default: true },
+    createdAt,
+    updatedAt,
+  },
+  relations: {
+    accesorios: {
+      type: 'one-to-many',
+      target: 'Accesorio',
+      inverseSide: 'categoria',
+    },
+    posicionesMontaje: {
+      type: 'one-to-many',
+      target: 'PosicionMontajeGabinete',
+      inverseSide: 'categoriaAccesorio',
+    },
+  },
+});
+
+const Accesorio = new EntitySchema({
+  name: 'Accesorio',
+  tableName: 'accesorio',
+  columns: {
+    id,
+    nombre: { type: 'varchar', length: 150 },
+    descripcion: { type: 'text', nullable: true },
+    categoriaId: { type: 'varchar', length: 191 },
+    costoUnitario: dinero,
+    precioVenta: dinero,
+    stockActual: { type: 'int', default: 0 },
+    stockMinimo: { type: 'int', default: 0 },
+    activo: { type: 'boolean', default: true },
+    createdAt,
+    updatedAt,
+  },
+  indices: [
+    { name: 'IDX_accesorio_categoriaId', columns: ['categoriaId'] },
+  ],
+  relations: {
+    categoria: {
+      type: 'many-to-one',
+      target: 'CategoriaAccesorio',
+      joinColumn: { name: 'categoriaId' },
+      onDelete: 'RESTRICT',
+      inverseSide: 'accesorios',
+    },
+    inventariomovimiento: {
+      type: 'one-to-many',
+      target: 'inventariomovimiento',
+      inverseSide: 'accesorio',
+    },
+  },
+});
+
+const CategoriaComponente = new EntitySchema({
+  name: 'CategoriaComponente',
+  tableName: 'categoriacomponente',
+  columns: {
+    id,
+    nombre: { type: 'varchar', length: 100, unique: true },
+    descripcion: { type: 'text', nullable: true },
+    activo: { type: 'boolean', default: true },
+    createdAt,
+    updatedAt,
+  },
+  relations: {
+    componentes: {
+      type: 'one-to-many',
+      target: 'ComponentePC',
+      inverseSide: 'categoria',
+    },
+  },
+});
+
+const ComponentePC = new EntitySchema({
+  name: 'ComponentePC',
+  tableName: 'componentepc',
+  columns: {
+    id,
+    nombre: { type: 'varchar', length: 150 },
+    descripcion: { type: 'text', nullable: true },
+    categoriaId: { type: 'varchar', length: 191 },
+    costoUnitario: dinero,
+    precioVenta: dinero,
+    stockActual: { type: 'int', default: 0 },
+    stockMinimo: { type: 'int', default: 0 },
+    marca: { type: 'varchar', length: 150, nullable: true },
+    modelo: { type: 'varchar', length: 150, nullable: true },
+    especificaciones: { type: 'json', nullable: true },
+    tipoComponenteId: { type: 'varchar', length: 191, nullable: true },
+    versionEspecificaciones: { type: 'smallint', unsigned: true, default: 1 },
+    unidadesPorPaquete: { type: 'int', unsigned: true, default: 1 },
+    activo: { type: 'boolean', default: true },
+    createdAt,
+    updatedAt,
+  },
+  indices: [
+    { name: 'IDX_componentepc_categoriaId', columns: ['categoriaId'] },
+    { name: 'IDX_componentepc_tipoComponenteId', columns: ['tipoComponenteId'] },
+  ],
+  checks: [
+    {
+      name: 'CK_componentepc_versionEspecificaciones',
+      expression: 'versionEspecificaciones > 0',
+    },
+    {
+      name: 'CK_componentepc_unidadesPorPaquete',
+      expression: 'unidadesPorPaquete > 0',
+    },
+  ],
+  relations: {
+    categoria: {
+      type: 'many-to-one',
+      target: 'CategoriaComponente',
+      joinColumn: { name: 'categoriaId' },
+      onDelete: 'RESTRICT',
+      inverseSide: 'componentes',
+    },
+    tipoComponente: {
+      type: 'many-to-one',
+      target: 'TipoComponente',
+      joinColumn: { name: 'tipoComponenteId' },
+      onDelete: 'RESTRICT',
+      nullable: true,
+      inverseSide: 'componentes',
+    },
+    equipamientoFabrica: {
+      type: 'one-to-many',
+      target: 'EquipamientoFabricaGabinete',
+      inverseSide: 'componentePC',
+    },
+    inventariomovimiento: {
+      type: 'one-to-many',
+      target: 'inventariomovimiento',
+      inverseSide: 'componentePC',
+    },
+  },
+});
+
 const TamanoConfigurador = new EntitySchema({
   name: 'tamanoconfigurador',
   tableName: 'tamanoconfigurador',
@@ -207,7 +385,7 @@ const ColorConfigurador = new EntitySchema({
   columns: {
     id,
     nombre: { type: 'varchar', length: 50, unique: true },
-    codigoHex: { type: 'varchar', length: 7 },
+    codigoPantone: { type: 'varchar', length: 20, nullable: true, unique: true },
     activo: { type: 'boolean', default: true },
     createdAt,
     updatedAt,
@@ -222,8 +400,10 @@ const DisenoGabinete = new EntitySchema({
     id,
     nombre: { type: 'varchar', length: 120, unique: true },
     descripcion: { type: 'text', nullable: true },
-    imagenFrontal: { type: 'longblob', nullable: true },
-    imagenIzquierda: { type: 'longblob', nullable: true },
+    // Plantilla SVG con las cuatro vistas (validada con lib/svgPlantilla.js).
+    // Reemplaza a imagenFrontal/imagenIzquierda, que quedan en la tabla sin uso.
+    svg: { type: 'longtext', nullable: true },
+    svgNombreArchivo: { type: 'varchar', length: 255, nullable: true },
     activo: { type: 'boolean', default: true },
     createdAt,
     updatedAt,
@@ -235,7 +415,10 @@ const DisenoGabinete = new EntitySchema({
       joinTable: {
         name: 'disenogabinetetamano',
         joinColumn: { name: 'disenoId', referencedColumnName: 'id' },
-        inverseJoinColumn: { name: 'tamanoCodigo', referencedColumnName: 'codigo' },
+        inverseJoinColumn: {
+          name: 'tamanoCodigo',
+          referencedColumnName: 'codigo',
+        },
       },
     },
   },
@@ -255,7 +438,13 @@ const InventarioMovimiento = new EntitySchema({
     usuarioId: { type: 'varchar', length: 191, nullable: true },
     createdAt,
     gabineteId: { type: 'varchar', length: 191, nullable: true },
+    accesorioId: { type: 'varchar', length: 191, nullable: true },
+    componentePCId: { type: 'varchar', length: 191, nullable: true },
   },
+  indices: [
+    { name: 'IDX_inventariomovimiento_accesorioId', columns: ['accesorioId'] },
+    { name: 'IDX_inventariomovimiento_componentePCId', columns: ['componentePCId'] },
+  ],
   relations: {
     gabinete: {
       type: 'many-to-one',
@@ -269,6 +458,22 @@ const InventarioMovimiento = new EntitySchema({
       target: 'material',
       joinColumn: { name: 'materialId' },
       onDelete: 'CASCADE',
+      nullable: true,
+      inverseSide: 'inventariomovimiento',
+    },
+    accesorio: {
+      type: 'many-to-one',
+      target: 'Accesorio',
+      joinColumn: { name: 'accesorioId' },
+      onDelete: 'RESTRICT',
+      nullable: true,
+      inverseSide: 'inventariomovimiento',
+    },
+    componentePC: {
+      type: 'many-to-one',
+      target: 'ComponentePC',
+      joinColumn: { name: 'componentePCId' },
+      onDelete: 'RESTRICT',
       nullable: true,
       inverseSide: 'inventariomovimiento',
     },
@@ -290,6 +495,9 @@ const Pedido = new EntitySchema({
     codigoPedido: { type: 'varchar', length: 30, unique: true },
     usuarioId: { type: 'varchar', length: 191, nullable: true },
 
+    // Técnico asignado por el ADMIN (usuario con rol TECNICO). Null = sin asignar.
+    tecnicoId: { type: 'varchar', length: 191, nullable: true },
+
     // Datos del cliente guardados al realizar la compra
     clienteNombre: { type: 'varchar', length: 191 },
     clienteEmail: { type: 'varchar', length: 191 },
@@ -305,16 +513,11 @@ const Pedido = new EntitySchema({
     costoEnvio: { ...dinero, default: 0 },
     total: dinero,
 
+    // Estado del pedido (no confundir con estadoPago):
+    //   PENDIENTE -> sin técnico | EN_PREPARACION -> ENVIADO -> ENTREGADO (final)
     estado: {
       type: 'enum',
-      enum: [
-        'PENDIENTE',
-        'CONFIRMADO',
-        'EN_PREPARACION',
-        'ENVIADO',
-        'ENTREGADO',
-        'CANCELADO',
-      ],
+      enum: ['PENDIENTE', 'EN_PREPARACION', 'ENVIADO', 'ENTREGADO'],
       default: 'PENDIENTE',
     },
 
@@ -345,6 +548,13 @@ const Pedido = new EntitySchema({
       nullable: true,
       onDelete: 'SET NULL',
       inverseSide: 'pedidos',
+    },
+    tecnico: {
+      type: 'many-to-one',
+      target: 'usuario',
+      joinColumn: { name: 'tecnicoId' },
+      nullable: true,
+      onDelete: 'SET NULL',
     },
     detalles: {
       type: 'one-to-many',
@@ -394,6 +604,77 @@ const DetallePedido = new EntitySchema({
   },
 });
 
+const Notificacion = new EntitySchema({
+  name: 'notificacion',
+  tableName: 'notificacion',
+  columns: {
+    id,
+    tipoEvento: { type: 'varchar', length: 50 },
+    titulo: { type: 'varchar', length: 191 },
+    resumen: { type: 'text' },
+    createdAt,
+    recursoTipo: { type: 'varchar', length: 50, nullable: true },
+    recursoId: { type: 'varchar', length: 191, nullable: true },
+    claveEvento: { type: 'varchar', length: 191 },
+  },
+  uniques: [
+    { name: 'UQ_notificacion_claveEvento', columns: ['claveEvento'] },
+  ],
+  indices: [
+    { name: 'IDX_notificacion_createdAt', columns: ['createdAt'] },
+  ],
+  relations: {
+    lecturas: {
+      type: 'one-to-many',
+      target: 'notificacionlectura',
+      inverseSide: 'notificacion',
+    },
+  },
+});
+
+const NotificacionLectura = new EntitySchema({
+  name: 'notificacionlectura',
+  tableName: 'notificacionlectura',
+  columns: {
+    id,
+    notificacionId: { type: 'varchar', length: 191 },
+    administradorId: { type: 'varchar', length: 191 },
+    leidaEn: {
+      type: 'datetime',
+      precision: 3,
+      default: () => 'CURRENT_TIMESTAMP(3)',
+    },
+  },
+  uniques: [
+    {
+      name: 'UQ_notificacionlectura_notificacion_administrador',
+      columns: ['notificacionId', 'administradorId'],
+    },
+  ],
+  indices: [
+    {
+      name: 'IDX_notificacionlectura_administradorId',
+      columns: ['administradorId'],
+    },
+  ],
+  relations: {
+    notificacion: {
+      type: 'many-to-one',
+      target: 'notificacion',
+      joinColumn: { name: 'notificacionId' },
+      onDelete: 'CASCADE',
+      inverseSide: 'lecturas',
+    },
+    administrador: {
+      type: 'many-to-one',
+      target: 'usuario',
+      joinColumn: { name: 'administradorId' },
+      onDelete: 'CASCADE',
+      inverseSide: 'notificacionlecturas',
+    },
+  },
+});
+
 module.exports = [
   Usuario,
   Carrito,
@@ -402,10 +683,17 @@ module.exports = [
   Gabinete,
   CategoriaProducto,
   Material,
+  CategoriaAccesorio,
+  Accesorio,
+  CategoriaComponente,
+  ComponentePC,
   TamanoConfigurador,
   ColorConfigurador,
   DisenoGabinete,
   InventarioMovimiento,
   Pedido,
   DetallePedido,
+  Notificacion,
+  NotificacionLectura,
+  ...compatibilidadEntities,
 ];

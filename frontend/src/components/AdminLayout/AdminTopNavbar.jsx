@@ -1,17 +1,23 @@
-//frontend/src/components/AdminLayout/AdminTopNavbar.jsx
+
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Link, useNavigate } from "react-router";
-import { Menu, UserRound, Bell, LogOut, ChevronDown } from "lucide-react";
+import { Menu, Bell, LogOut, ChevronDown, Check } from "lucide-react";
 import { ROUTES } from "../../constants/ROUTES";
 import { useAuthStore } from "../../store/authStore";
+import apiClient from "../../api/axios";
 import SidePanel from "../Navbar/SidePanel";
 
 const AdminTopNavbar = ({ onMenuClick }) => {
   const navigate = useNavigate();
   const usuario = useAuthStore((state) => state.usuario);
   const logout = useAuthStore((state) => state.logout);
+
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [notificaciones, setNotificaciones] = useState([]);
+  const [noLeidas, setNoLeidas] = useState(0);
+  const [cargandoNotificaciones, setCargandoNotificaciones] = useState(false);
+
   const profileRef = useRef(null);
 
   const closePanels = useCallback(() => {
@@ -19,14 +25,45 @@ const AdminTopNavbar = ({ onMenuClick }) => {
     setProfileOpen(false);
   }, []);
 
+  const cargarNotificaciones = useCallback(async () => {
+    try {
+      setCargandoNotificaciones(true);
+
+      const [listaResponse, contadorResponse] = await Promise.all([
+        apiClient.get("/notificaciones", {
+          params: { pagina: 1, limite: 20 },
+        }),
+        apiClient.get("/notificaciones/no-leidas/contador"),
+      ]);
+
+      const resultado = listaResponse.data;
+
+      setNotificaciones(
+        Array.isArray(resultado) ? resultado : resultado.notificaciones || []
+      );
+      setNoLeidas(contadorResponse.data.noLeidas || 0);
+    } catch (error) {
+      console.error("Error al cargar notificaciones:", error);
+    } finally {
+      setCargandoNotificaciones(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    cargarNotificaciones();
+  }, [cargarNotificaciones]);
+
   const handleLogout = () => {
     logout();
     navigate(ROUTES.login, { replace: true });
   };
 
   const handleNotificationsClick = () => {
-    setNotificationsOpen((prev) => !prev);
+    const abrir = !notificationsOpen;
+    setNotificationsOpen(abrir);
     setProfileOpen(false);
+
+    if (abrir) cargarNotificaciones();
   };
 
   const handleProfileClick = (e) => {
@@ -35,12 +72,31 @@ const AdminTopNavbar = ({ onMenuClick }) => {
     setNotificationsOpen(false);
   };
 
+  const marcarLeida = async (id) => {
+    try {
+      await apiClient.patch(`/notificaciones/${id}/leida`);
+      await cargarNotificaciones();
+    } catch (error) {
+      console.error("Error al marcar notificación:", error);
+    }
+  };
+
+  const marcarTodas = async () => {
+    try {
+      await apiClient.patch("/notificaciones/leidas");
+      await cargarNotificaciones();
+    } catch (error) {
+      console.error("Error al marcar todas las notificaciones:", error);
+    }
+  };
+
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (profileRef.current && !profileRef.current.contains(event.target)) {
         setProfileOpen(false);
       }
     };
+
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
@@ -72,9 +128,15 @@ const AdminTopNavbar = ({ onMenuClick }) => {
             onClick={handleNotificationsClick}
             aria-label="Notificaciones"
             aria-expanded={notificationsOpen}
-            className="p-2 rounded-lg text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors"
+            className="relative p-2 rounded-lg text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors"
           >
             <Bell size={22} />
+
+            {noLeidas > 0 && (
+              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-xs font-semibold text-white">
+                {noLeidas > 99 ? "99+" : noLeidas}
+              </span>
+            )}
           </button>
 
           <div className="relative" ref={profileRef}>
@@ -89,9 +151,11 @@ const AdminTopNavbar = ({ onMenuClick }) => {
               <div className="flex h-8 w-8 items-center justify-center rounded-full bg-neutral-900 text-white text-sm font-medium">
                 {usuario?.nombre?.[0]?.toUpperCase() || "A"}
               </div>
+
               <span className="hidden sm:block text-sm font-medium text-neutral-700">
                 {usuario?.nombre || "Admin"}
               </span>
+
               <ChevronDown className="h-4 w-4 text-neutral-500" aria-hidden="true" />
             </button>
 
@@ -100,16 +164,6 @@ const AdminTopNavbar = ({ onMenuClick }) => {
                 role="menu"
                 className="absolute right-0 top-full z-50 mt-2 min-w-48 rounded-xl border border-neutral-200 bg-white py-1 shadow-lg"
               >
-                <Link
-                  to={ROUTES.profile}
-                  role="menuitem"
-                  onClick={closePanels}
-                  className="flex items-center gap-2 px-4 py-2 text-sm text-neutral-700 hover:bg-neutral-100"
-                >
-                  <UserRound size={18} />
-                  Mi perfil
-                </Link>
-                <hr className="my-1 border-neutral-200" />
                 <button
                   type="button"
                   onClick={handleLogout}
@@ -127,7 +181,65 @@ const AdminTopNavbar = ({ onMenuClick }) => {
 
       {notificationsOpen && (
         <SidePanel title="Notificaciones" onClose={closePanels}>
-          <p className="text-sm text-neutral-500">No hay notificaciones nuevas.</p>
+          <div className="space-y-4">
+            {noLeidas > 0 && (
+              <button
+                type="button"
+                onClick={marcarTodas}
+                className="flex items-center gap-2 text-sm font-medium text-blue-600 hover:text-blue-800"
+              >
+                <Check size={16} />
+                Marcar todas como leídas
+              </button>
+            )}
+
+            {cargandoNotificaciones ? (
+              <p className="text-sm text-neutral-500">
+                Cargando notificaciones...
+              </p>
+            ) : notificaciones.length === 0 ? (
+              <p className="text-sm text-neutral-500">
+                No hay notificaciones.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {notificaciones.map((notificacion) => (
+                  <div
+                    key={notificacion.id}
+                    className={`rounded-lg border p-3 ${
+                      notificacion.leida
+                        ? "border-neutral-200 bg-white"
+                        : "border-blue-200 bg-blue-50"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-sm font-semibold text-neutral-900">
+                        {notificacion.titulo}
+                      </p>
+
+                      {!notificacion.leida && (
+                        <span className="h-2 w-2 shrink-0 rounded-full bg-blue-600" />
+                      )}
+                    </div>
+
+                    <p className="mt-1 text-sm text-neutral-600">
+                      {notificacion.resumen}
+                    </p>
+
+                    {!notificacion.leida && (
+                      <button
+                        type="button"
+                        onClick={() => marcarLeida(notificacion.id)}
+                        className="mt-2 text-xs font-medium text-blue-600 hover:text-blue-800"
+                      >
+                        Marcar como leída
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </SidePanel>
       )}
     </header>

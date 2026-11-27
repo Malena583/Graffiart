@@ -1,4 +1,59 @@
 const { repo } = require('../lib/data-source');
+const {
+    CANTIDAD_MINIMA,
+    CANTIDAD_MAXIMA,
+} = require('../lib/validacionStock');
+const {
+    normalizarCodigoPantone,
+    esCodigoPantoneSolidCoated,
+} = require('../lib/pantone');
+
+const MOTIVO_MATERIAL_INACTIVO = 'El material está inactivo.';
+const MOTIVO_GABINETE_INACTIVO = 'El gabinete está inactivo.';
+const MOTIVO_GABINETE_NO_DISPONIBLE = 'El gabinete ya no está disponible.';
+
+// La cantidad debe ser un entero dentro del rango que admite crearPedido.
+const cantidadValida = (cantidad) =>
+    Number.isInteger(cantidad) &&
+    cantidad >= CANTIDAD_MINIMA &&
+    cantidad <= CANTIDAD_MAXIMA;
+
+async function validarColorSeleccionado(colorId, codigoPantone) {
+    if (colorId == null && codigoPantone == null) return null;
+    if (typeof colorId !== 'string') {
+        return {
+            id: 'color',
+            nombre: 'Color seleccionado',
+            motivo: 'Seleccioná un color Pantone desde las opciones disponibles.',
+        };
+    }
+
+    const color = await repo('colorconfigurador').findOneBy({
+        id: colorId,
+        activo: true,
+    });
+
+    if (!color || !esCodigoPantoneSolidCoated(color.codigoPantone)) {
+        return {
+            id: colorId,
+            nombre: 'Color seleccionado',
+            motivo: 'El color está inactivo o ya no tiene un código Pantone válido.',
+        };
+    }
+
+    if (
+        codigoPantone != null &&
+        normalizarCodigoPantone(codigoPantone) !== color.codigoPantone
+    ) {
+        return {
+            id: colorId,
+            nombre: color.nombre,
+            motivo: 'El código Pantone del color cambió. Actualizá la configuración.',
+        };
+    }
+
+    return null;
+}
 
 const GABINETE_FIELDS = {
     id: true,
@@ -91,7 +146,14 @@ async function listarTamanosConfigurador(req, res) {
 }
 
 async function validarConfiguracionPorTamano(req, res) {
-    const { tamanoId, materialIds, accesorioIds, cantidad = 1 } = req.body || {};
+    const {
+        tamanoId,
+        materialIds,
+        accesorioIds,
+        colorId,
+        codigoPantone,
+        cantidad = 1,
+    } = req.body || {};
     if (
         typeof tamanoId !== 'string' ||
         !Array.isArray(materialIds) ||
@@ -99,8 +161,7 @@ async function validarConfiguracionPorTamano(req, res) {
         materialIds.some((id) => typeof id !== 'string') ||
         accesorioIds.some((id) => typeof id !== 'string') ||
         materialIds.length === 0 ||
-        !Number.isInteger(cantidad) ||
-        cantidad < 1
+        !cantidadValida(cantidad)
     ) {
         return res.status(400).json({
             error: 'La configuración debe incluir un tamaño, al menos un material y una cantidad válida.',
@@ -108,6 +169,17 @@ async function validarConfiguracionPorTamano(req, res) {
     }
 
     try {
+        const colorNoDisponible = await validarColorSeleccionado(
+            colorId,
+            codigoPantone,
+        );
+        if (colorNoDisponible) {
+            return res.status(409).json({
+                error: 'El color seleccionado ya no está disponible.',
+                noDisponibles: [colorNoDisponible],
+            });
+        }
+
         const tamano = await repo('tamanoconfigurador').findOneBy({
             codigo: tamanoId,
             activo: true,
@@ -137,7 +209,13 @@ async function validarConfiguracionPorTamano(req, res) {
                         nombre: 'Opción seleccionada',
                         motivo: 'Ya no está disponible.',
                     });
-                } else if (!material.activo || Number(material.stockActual) < cantidad) {
+                } else if (!material.activo) {
+                    noDisponibles.push({
+                        id,
+                        nombre: material.nombre,
+                        motivo: MOTIVO_MATERIAL_INACTIVO,
+                    });
+                } else if (Number(material.stockActual) < cantidad) {
                     noDisponibles.push({
                         id,
                         nombre: material.nombre,
@@ -185,7 +263,14 @@ async function validarConfiguracion(req, res) {
         return validarConfiguracionPorTamano(req, res);
     }
 
-    const { gabineteId, materialIds, accesorioIds, cantidad = 1 } = req.body || {};
+    const {
+        gabineteId,
+        materialIds,
+        accesorioIds,
+        colorId,
+        codigoPantone,
+        cantidad = 1,
+    } = req.body || {};
     if (
         typeof gabineteId !== 'string' ||
         !Array.isArray(materialIds) ||
@@ -193,20 +278,42 @@ async function validarConfiguracion(req, res) {
         materialIds.some((id) => typeof id !== 'string') ||
         accesorioIds.some((id) => typeof id !== 'string') ||
         materialIds.length === 0 ||
-        !Number.isInteger(cantidad) ||
-        cantidad < 1
+        !cantidadValida(cantidad)
     ) {
         return res.status(400).json({ error: 'La configuración debe incluir un gabinete, al menos un material y una cantidad válida.' });
     }
 
     try {
+        const colorNoDisponible = await validarColorSeleccionado(
+            colorId,
+            codigoPantone,
+        );
+        if (colorNoDisponible) {
+            return res.status(409).json({
+                error: 'El color seleccionado ya no está disponible.',
+                noDisponibles: [colorNoDisponible],
+            });
+        }
+
         const gabinete = await repo('gabinete').findOneBy({ id: gabineteId });
         const noDisponibles = [];
 
-        if (!gabinete || !gabinete.activo || !(Number(gabinete.stockActual) >= cantidad)) {
+        if (!gabinete) {
             noDisponibles.push({
                 id: gabineteId,
-                nombre: gabinete?.nombre || 'Gabinete seleccionado',
+                nombre: 'Gabinete seleccionado',
+                motivo: MOTIVO_GABINETE_NO_DISPONIBLE,
+            });
+        } else if (!gabinete.activo) {
+            noDisponibles.push({
+                id: gabineteId,
+                nombre: gabinete.nombre,
+                motivo: MOTIVO_GABINETE_INACTIVO,
+            });
+        } else if (!(Number(gabinete.stockActual) >= cantidad)) {
+            noDisponibles.push({
+                id: gabineteId,
+                nombre: gabinete.nombre,
                 motivo: `Stock insuficiente para la cantidad solicitada (${cantidad}).`,
             });
         }
@@ -218,7 +325,13 @@ async function validarConfiguracion(req, res) {
 
                 if (!tipoCorrecto) {
                     noDisponibles.push({ id, nombre: 'Opción seleccionada', motivo: 'Ya no está disponible.' });
-                } else if (!material.activo || !(Number(material.stockActual) >= cantidad)) {
+                } else if (!material.activo) {
+                    noDisponibles.push({
+                        id,
+                        nombre: material.nombre,
+                        motivo: MOTIVO_MATERIAL_INACTIVO,
+                    });
+                } else if (!(Number(material.stockActual) >= cantidad)) {
                     noDisponibles.push({
                         id,
                         nombre: material.nombre,

@@ -3,26 +3,10 @@ import { ROLES } from "./constants/APP";
 import { ROUTES } from "./constants/ROUTES";
 import Layout from "./components/Layout/Layout";
 import AdminLayout from "./components/AdminLayout/AdminLayout";
-import AdminPlaceholder from "./components/AdminPlaceholder/AdminPlaceholder";
 import ProtectedRoute from "./components/ProtectedRoute/ProtectedRoute";
-import {
-  Admin,
-  AdminAccesorios,
-  AdminCategorias,
-  AdminColores,
-  AdminMateriales,
-  AdminPedidos,
-  AdminProductos,
-  AdminTamanos,
-  Carrito,
-  Configurator,
-  Home,
-  Inventario,
-  Login,
-  Perfil,
-  ProductoDetalle,
-  Productos,
-  Register,
+import TecnicoLayout from "./components/TecnicoLayout/TecnicoLayout";
+import {Admin, AdminAccesorios, AdminComponentesPC, AdminCategorias, AdminColores, AdminDisenos, AdminMateriales, AdminPedidos, AdminPerfil, AdminProductos, AdminTamanos, AdminTecnicos, Carrito, Configurator, Home, Inventario, Login, Perfil, ProductoDetalle, Productos, Register,
+  TecnicoDashboard, TecnicoPedidos, TecnicoEnviados, TecnicoEntregados, TecnicoPedidoDetalle, TecnicoPerfil,
 } from "./pages";
 
 export const router = createBrowserRouter([
@@ -37,12 +21,36 @@ export const router = createBrowserRouter([
           { path: ROUTES.adminCategories, element: <AdminCategorias /> },
           { path: ROUTES.adminProducts, element: <AdminProductos /> },
           { path: ROUTES.inventory, element: <Inventario /> },
-          { path: ROUTES.adminDesigns, element: <AdminPlaceholder title="Diseños" /> },
+          { path: ROUTES.adminDesigns, element: <AdminDisenos /> },
           { path: ROUTES.adminSizes, element: <AdminTamanos /> },
           { path: ROUTES.adminColors, element: <AdminColores /> },
           { path: ROUTES.adminMaterials, element: <AdminMateriales /> },
           { path: ROUTES.adminAccessories, element: <AdminAccesorios /> },
+          { path: ROUTES.adminComponentsPC, element: <AdminComponentesPC /> },
           { path: ROUTES.adminOrders, element: <AdminPedidos /> },
+          { path: ROUTES.adminTechnicians, element: <AdminTecnicos /> },
+          { path: ROUTES.adminProfile, element: <AdminPerfil /> },
+        ],
+      },
+    ],
+  },
+
+  // Panel exclusivo del técnico.
+  {
+    element: <ProtectedRoute role={ROLES.tecnico} />,
+    children: [
+      {
+        element: <TecnicoLayout />,
+        children: [
+          { path: ROUTES.technician, element: <TecnicoDashboard /> },
+          { path: ROUTES.technicianOrders, element: <TecnicoPedidos /> },
+          { path: ROUTES.technicianSent, element: <TecnicoEnviados /> },
+          { path: ROUTES.technicianDelivered, element: <TecnicoEntregados /> },
+          { path: ROUTES.technicianProfile, element: <TecnicoPerfil /> },
+          {
+            path: ROUTES.technicianOrderDetailPattern,
+            element: <TecnicoPedidoDetalle />,
+          },
         ],
       },
     ],

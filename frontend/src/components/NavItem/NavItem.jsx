@@ -11,9 +11,9 @@ const NavItem = ({ to, children }) => {
       to={to}
       end={to === ROUTES.home}
       className={({ isActive }) =>
-        `relative flex h-full items-center text-sm transition-colors ${
+        `relative flex h-10 items-center text-sm transition-colors xl:h-full ${
           isActive
-            ? "font-semibold text-white after:absolute after:inset-x-0 after:bottom-5 after:h-0.5 after:bg-white"
+            ? "font-semibold text-white after:absolute after:inset-x-0 after:bottom-1 after:h-0.5 after:bg-white xl:after:bottom-5"
             : "text-neutral-400 hover:text-white"
         }`
       }

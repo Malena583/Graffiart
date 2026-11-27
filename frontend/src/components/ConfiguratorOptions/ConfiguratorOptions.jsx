@@ -3,11 +3,15 @@ import { CONFIGURATOR_TEXTS } from "../../constants/CONFIGURATOR";
 
 const CategorySection = ({ categoria, seleccion, onSeleccionar }) => {
   const multiple = categoria.tipo === "multiple";
+  const selectionKey = categoria.id === "color" ? "colorId" : categoria.id;
+  const value = seleccion[selectionKey];
   const selectedIds = multiple
-    ? Array.isArray(seleccion[categoria.id])
-      ? seleccion[categoria.id]
-      : []
-    : [seleccion[categoria.id]].filter(Boolean);
+    ? Array.isArray(value)
+      ? value
+      : value
+        ? [value]
+        : []
+    : [value].filter(Boolean);
 
   return (
     <details className="group border-b border-neutral-200 last:border-none">
@@ -43,31 +47,31 @@ const CategorySection = ({ categoria, seleccion, onSeleccionar }) => {
                   }`}
                 >
                   <span className="flex items-center gap-2 font-medium">
-                    {opcion.hex && (
-                      <span
-                        aria-hidden="true"
-                        className="inline-block h-4 w-4 shrink-0 rounded-full border border-neutral-400"
-                        style={{ backgroundColor: opcion.hex }}
-                      />
-                    )}
                     {opcion.label}
                   </span>
+                  {opcion.codigoPantone && (
+                    <span className="mt-1 block text-xs text-neutral-500">
+                      Pantone Solid Coated: {opcion.codigoPantone}
+                    </span>
+                  )}
                   {opcion.descripcion && (
                     <span className="mt-1 block text-xs opacity-75">
                       {opcion.descripcion}
                     </span>
                   )}
-                  <span
-                    className={`mt-1 block text-xs ${
-                      opcion.disponible
-                        ? selected
-                          ? "text-neutral-300"
-                          : "text-neutral-500"
-                        : "text-red-600"
-                    }`}
-                  >
-                    {opcion.estado}
-                  </span>
+                  {opcion.estado && (
+                    <span
+                      className={`mt-1 block text-xs ${
+                        opcion.disponible
+                          ? selected
+                            ? "text-neutral-300"
+                            : "text-neutral-500"
+                          : "text-red-600"
+                      }`}
+                    >
+                      {opcion.estado}
+                    </span>
+                  )}
                 </button>
               </div>
             );

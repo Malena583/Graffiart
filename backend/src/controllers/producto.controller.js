@@ -1,4 +1,5 @@
 const { AppDataSource, repo } = require('../lib/data-source');
+const { registrarEventosInventario } = require('../lib/notificacionInventario');
 
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 const PRODUCT_FIELDS = {
@@ -229,7 +230,7 @@ async function crearProducto(req, res) {
       const guardado = await gabineteRepo.save(nuevoProducto);
 
       if (stockInicial > 0) {
-        await movimientoRepo.save(
+        const movimiento = await movimientoRepo.save(
           movimientoRepo.create({
             gabineteId: guardado.id,
             tipo: 'ENTRADA',
@@ -239,6 +240,14 @@ async function crearProducto(req, res) {
             usuarioId: req.usuario?.id || null,
           })
         );
+        await registrarEventosInventario({
+          manager,
+          entidad: 'gabinete',
+          articulo: guardado,
+          stockAnterior: 0,
+          stockNuevo: stockInicial,
+          movimiento,
+        });
       }
 
       return guardado;

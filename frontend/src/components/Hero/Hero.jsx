@@ -14,7 +14,7 @@ const Hero = () => {
       />
       <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/40 to-transparent" />
 
-      <div className="relative mx-auto w-full max-w-6xl px-6 py-16 sm:px-10 lg:px-16">
+      <div className="relative w-full px-6 py-16 sm:px-10 lg:px-16">
         <h1 className="max-w-2xl text-4xl font-bold leading-tight text-white sm:text-5xl lg:text-6xl">
           {HERO.descripcion}
         </h1>

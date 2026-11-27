@@ -4,6 +4,11 @@ export const listarColores = async () => {
   const { data } = await apiClient.get("/colores");
   return data;
 };
+
+export const listarCatalogoPantone = async () => {
+  const { data } = await apiClient.get("/colores/pantone");
+  return data;
+};
  
 export const crearColor = async (payload) => {
   const { data } = await apiClient.post("/colores", payload);
@@ -24,6 +29,7 @@ export const cambiarEstadoColor = async (id, activo) => {
  
 export default {
   listar: listarColores,
+  listarCatalogoPantone,
   crear: crearColor,
   editar: editarColor,
   cambiarEstado: cambiarEstadoColor,

@@ -9,6 +9,12 @@ import { disenoNombreSchema } from "../schemas/entities";
 import { MESSAGES } from "../constants/MESSAGES";
 import { getErrorMessage } from "../utils/errors";
 import useFetch from "./useFetch";
+import {
+  hasColorReference,
+  hasPantoneColorAssociation,
+  PANTONE_COLOR_UPDATE_REQUIRED,
+  removeLegacyColorReferences,
+} from "./useConfigurador";
 
 const M = MESSAGES.designs;
 
@@ -39,6 +45,17 @@ const useDisenos = (seleccion) => {
 
   const guardar = async (nombreDiseño = nombre) => {
     if (!nombreDiseño.trim()) return;
+    if (
+      seleccion?.[PANTONE_COLOR_UPDATE_REQUIRED] ||
+      (hasColorReference(seleccion) &&
+        !hasPantoneColorAssociation(seleccion))
+    ) {
+      setActionError(
+        "Elegí un color Pantone vigente o quitá el color anterior antes de guardar el diseño.",
+      );
+      setSuccess("");
+      return;
+    }
     setSaving(true);
     const ok = await run(
       async () => {
@@ -46,7 +63,7 @@ const useDisenos = (seleccion) => {
         await crearDiseno({
           nombre: validName,
           descripcion: M.defaultDescription,
-          configuracion: seleccion,
+          configuracion: removeLegacyColorReferences(seleccion),
         });
       },
       M.saved,

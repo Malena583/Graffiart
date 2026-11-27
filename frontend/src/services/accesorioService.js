@@ -1,32 +1,32 @@
-import { ACCESORIO_CATEGORIA } from "../constants/ACCESORIOS";
-import {
-  crearMaterial,
-  editarMaterial,
-  eliminarMaterial,
-  listarMateriales,
-} from "./materialService";
-
-// Los accesorios son materiales del inventario con categoría ACCESORIO.
-// Este servicio reutiliza materialService: no hay otro endpoint ni otra tabla.
+import apiClient from "../api/axios";
 
 export const listarAccesorios = async () => {
-  const materiales = await listarMateriales();
-  return materiales.filter(
-    (material) => material.categoria === ACCESORIO_CATEGORIA,
-  );
+  const { data } = await apiClient.get("/accesorios");
+  return data;
 };
 
-export const crearAccesorio = (payload) =>
-  crearMaterial({ ...payload, categoria: ACCESORIO_CATEGORIA });
+export const crearAccesorio = async (payload) => {
+  const { data } = await apiClient.post("/accesorios", payload);
+  return data;
+};
 
-// Al editar no se envían categoría ni stock: se conservan tal como están
-export const editarAccesorio = (id, payload) => editarMaterial(id, payload);
+export const editarAccesorio = async (id, payload) => {
+  const camposEditables = { ...payload };
+  delete camposEditables.stockActual;
+  const { data } = await apiClient.put(`/accesorios/${id}`, camposEditables);
+  return data;
+};
 
-export const eliminarAccesorio = (id) => eliminarMaterial(id);
+export const cambiarEstadoAccesorio = async (id, activo) => {
+  const { data } = await apiClient.patch(`/accesorios/${id}/estado`, {
+    activo,
+  });
+  return data;
+};
 
 export default {
   listar: listarAccesorios,
   crear: crearAccesorio,
   editar: editarAccesorio,
-  eliminar: eliminarAccesorio,
+  cambiarEstado: cambiarEstadoAccesorio,
 };

@@ -2,17 +2,22 @@ import { useState } from "react";
 import Button from "../../components/Button/Button";
 import DataTable from "../../components/DataTable/DataTable";
 import Feedback from "../../components/Feedback/Feedback";
-import { COLOR_FORM, COLOR_MESSAGES as M } from "../../constants/COLORES";
+import {
+  COLOR_FORM,
+  COLOR_MESSAGES as M,
+  COLOR_PANTONE_PATTERN,
+} from "../../constants/COLORES";
 import { MESSAGES } from "../../constants/MESSAGES";
 import useCrudResource from "../../hooks/useCrudResource";
 import { colorSchema } from "../../schemas/color";
 import colorService from "../../services/colorService";
 import { getErrorMessage } from "../../utils/errors";
 import ColorFormModal from "./ColorFormModal";
+import PantoneExplorerModal from "./PantoneExplorerModal";
 
 const toFormValues = (color) => ({
   nombre: color.nombre,
-  codigoHex: color.codigoHex,
+  codigoPantone: color.codigoPantone ?? "",
   activo: String(color.activo),
 });
 
@@ -33,6 +38,7 @@ const AdminColores = () => {
   });
 
   const [formOpen, setFormOpen] = useState(false);
+  const [explorerOpen, setExplorerOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [togglingId, setTogglingId] = useState(null);
   const [statusMessage, setStatusMessage] = useState("");
@@ -46,6 +52,25 @@ const AdminColores = () => {
   const openCreate = () => {
     clearStatus();
     crud.cancelEdit(); // limpia el formulario y los avisos anteriores
+    setFormOpen(true);
+  };
+
+  const openExplorer = () => {
+    clearStatus();
+    setExplorerOpen(true);
+  };
+
+  const closeExplorer = () => setExplorerOpen(false);
+
+  // Solo se transfieren codigoPantone y nombre: el HEX y las etiquetas del
+  // explorador nunca llegan al formulario ni al backend.
+  const selectCatalogReference = (reference) => {
+    clearStatus();
+    setExplorerOpen(false);
+    crud.startCreate({
+      codigoPantone: reference.codigoPantone,
+      ...(reference.nombre && { nombre: reference.nombre }),
+    });
     setFormOpen(true);
   };
 
@@ -88,21 +113,20 @@ const AdminColores = () => {
   };
 
   const columns = [
-    { header: COLOR_FORM.columns.name, key: "nombre" },
     {
-      header: COLOR_FORM.columns.sample,
+      header: COLOR_FORM.columns.name,
       render: (color) => (
-        <span
-          role="img"
-          aria-label={`${COLOR_FORM.columns.sample}: ${color.nombre}`}
-          className="inline-block h-6 w-10 rounded border border-neutral-300"
-          style={{ backgroundColor: color.codigoHex }}
-        />
+        <span className="font-medium text-neutral-900">{color.nombre}</span>
       ),
     },
     {
-      header: COLOR_FORM.columns.hex,
-      render: (color) => <code className="text-xs">{color.codigoHex}</code>,
+      header: COLOR_FORM.columns.pantone,
+      render: (color) =>
+        COLOR_PANTONE_PATTERN.test(color.codigoPantone ?? "") ? (
+          color.codigoPantone
+        ) : (
+          <span className="text-sm text-neutral-500">{M.pendingCode}</span>
+        ),
     },
     {
       header: COLOR_FORM.columns.status,
@@ -132,7 +156,11 @@ const AdminColores = () => {
           <Button
             variant={color.activo ? "linkDelete" : "linkEdit"}
             onClick={() => handleToggle(color)}
-            disabled={togglingId === color.id}
+            disabled={
+              togglingId === color.id ||
+              (!color.activo &&
+                !COLOR_PANTONE_PATTERN.test(color.codigoPantone ?? ""))
+            }
             aria-label={`${
               color.activo ? COLOR_FORM.deactivate : COLOR_FORM.activate
             } ${color.nombre}`}
@@ -145,7 +173,7 @@ const AdminColores = () => {
   ];
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6">
+    <div className="w-full space-y-6 px-4 py-8 sm:px-6">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold text-neutral-900">
@@ -153,9 +181,14 @@ const AdminColores = () => {
           </h1>
           <p className="mt-1 text-sm text-neutral-500">{M.subtitle}</p>
         </div>
-        <Button variant="compact" onClick={openCreate}>
-          {COLOR_FORM.createButton}
-        </Button>
+        <div className="flex flex-wrap gap-3">
+          <Button variant="compact" onClick={openExplorer}>
+            Explorar Pantone
+          </Button>
+          <Button variant="compact" onClick={openCreate}>
+            {COLOR_FORM.createButton}
+          </Button>
+        </div>
       </header>
 
       {!formOpen && crud.error && <Feedback type="error">{crud.error}</Feedback>}
@@ -167,6 +200,12 @@ const AdminColores = () => {
         columns={columns}
         rows={crud.items}
         empty={crud.loading ? MESSAGES.loading : COLOR_FORM.emptyText}
+      />
+
+      <PantoneExplorerModal
+        open={explorerOpen}
+        onClose={closeExplorer}
+        onSelect={selectCatalogReference}
       />
 
       {formOpen && (

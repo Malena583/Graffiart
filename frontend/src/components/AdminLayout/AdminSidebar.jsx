@@ -6,10 +6,18 @@ import {
   Package,
   Boxes,
   ShoppingCart,
+  Wrench,
   ChevronDown,
-  ChevronRight,
   ExternalLink,
   X,
+  LayoutGrid,
+  Palette,
+  Ruler,
+  Droplet,
+  Layers,
+  Puzzle,
+  Cpu,
+  UserRound,
 } from "lucide-react";
 import { ROUTES } from "../../constants/ROUTES";
 import { ADMIN_MESSAGES } from "../../constants/ADMIN_MESSAGE";
@@ -24,12 +32,41 @@ const SIDEBAR_ITEMS = [
     label: ADMIN_MESSAGES.labels.label_products,
     icon: Package,
     children: [
-      { label: ADMIN_MESSAGES.labels.label_catalog, to: ROUTES.adminProducts },
-      { label: ADMIN_MESSAGES.labels.label_designs, to: ROUTES.adminDesigns },
-      { label: ADMIN_MESSAGES.labels.label_sizes, to: ROUTES.adminSizes },
-      { label: ADMIN_MESSAGES.labels.label_colors, to: ROUTES.adminColors },
-      { label: ADMIN_MESSAGES.labels.label_materials, to: ROUTES.adminMaterials },
-      { label: ADMIN_MESSAGES.labels.label_accessories, to: ROUTES.adminAccessories },
+      {
+        label: ADMIN_MESSAGES.labels.label_catalog,
+        to: ROUTES.adminProducts,
+        icon: LayoutGrid,
+      },
+      {
+        label: ADMIN_MESSAGES.labels.label_designs,
+        to: ROUTES.adminDesigns,
+        icon: Palette,
+      },
+      {
+        label: ADMIN_MESSAGES.labels.label_sizes,
+        to: ROUTES.adminSizes,
+        icon: Ruler,
+      },
+      {
+        label: ADMIN_MESSAGES.labels.label_colors,
+        to: ROUTES.adminColors,
+        icon: Droplet,
+      },
+      {
+        label: ADMIN_MESSAGES.labels.label_materials,
+        to: ROUTES.adminMaterials,
+        icon: Layers,
+      },
+      {
+        label: ADMIN_MESSAGES.labels.label_accessories,
+        to: ROUTES.adminAccessories,
+        icon: Puzzle,
+      },
+      {
+        label: ADMIN_MESSAGES.labels.label_pc_components,
+        to: ROUTES.adminComponentsPC,
+        icon: Cpu,
+      },
     ],
   },
   {
@@ -46,6 +83,16 @@ const SIDEBAR_ITEMS = [
     label: ADMIN_MESSAGES.labels.label_orders,
     to: ROUTES.adminOrders,
     icon: ShoppingCart,
+  },
+  {
+    label: ADMIN_MESSAGES.labels.label_technicians,
+    to: ROUTES.adminTechnicians,
+    icon: Wrench,
+  },
+  {
+    label: ADMIN_MESSAGES.labels.label_profile,
+    to: ROUTES.adminProfile,
+    icon: UserRound,
   },
 ];
 
@@ -161,14 +208,17 @@ const AdminSidebar = ({ isOpen, onClose }) => {
                             <NavLink
                               to={child.to}
                               onClick={onClose}
-                              className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors ${
+                              className={`flex items-center gap-3 rounded-lg py-2 pl-9 pr-3 text-sm transition-colors ${
                                 childIsActive
                                   ? "bg-neutral-800 text-white"
                                   : "text-neutral-400 hover:bg-neutral-800 hover:text-white"
                               }`}
                               aria-current={childIsActive ? "page" : undefined}
                             >
-                              <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                              <child.icon
+                                className="h-4 w-4 shrink-0"
+                                aria-hidden="true"
+                              />
                               {child.label}
                             </NavLink>
                           </li>

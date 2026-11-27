@@ -1,8 +1,11 @@
 const { AppDataSource } = require('../lib/data-source');
+const { registrarEventosInventario } = require('../lib/notificacionInventario');
 
 const ENTIDADES = {
-  material: 'material',
-  gabinete: 'gabinete',
+  material: { repositorio: 'material', columnaId: 'materialId' },
+  gabinete: { repositorio: 'gabinete', columnaId: 'gabineteId' },
+  accesorio: { repositorio: 'Accesorio', columnaId: 'accesorioId' },
+  componentePC: { repositorio: 'ComponentePC', columnaId: 'componentePCId' },
 };
 
 // Listar historial de movimientos
@@ -14,6 +17,8 @@ async function listarMovimientos(req, res) {
         relations: {
             material: true,
             gabinete: true,
+            accesorio: true,
+            componentePC: true,
             usuario: true,
         },
         select: {
@@ -25,9 +30,13 @@ async function listarMovimientos(req, res) {
             fecha: true,
             materialId: true,
             gabineteId: true,
+            accesorioId: true,
+            componentePCId: true,
             usuarioId: true,
             material: { id: true, nombre: true, codigo: true },
             gabinete: { id: true, nombre: true },
+            accesorio: { id: true, nombre: true },
+            componentePC: { id: true, nombre: true, marca: true, modelo: true },
             usuario: { id: true, nombre: true, apellido: true },
         },
       order: { fecha: 'DESC' },
@@ -51,12 +60,14 @@ async function crearMovimiento(req, res) {
     referencia,
   } = req.body || {};
 
-  if (!ENTIDADES[entidad]) {
+  if (!Object.prototype.hasOwnProperty.call(ENTIDADES, entidad)) {
     return res.status(400).json({
-      error: 'El artículo debe ser un material o un gabinete.',
+      error: 'El artículo debe ser un material, gabinete, accesorio o componente de PC.',
     });
   }
-  // Los IDs de materiales y gabinetes son UUID (texto), no enteros.
+  const configuracionEntidad = ENTIDADES[entidad];
+
+  // Los IDs de inventario son UUID (texto), no enteros.
   const articuloIdLimpio =
     typeof articuloId === 'string' || typeof articuloId === 'number'
       ? String(articuloId).trim()
@@ -92,7 +103,7 @@ async function crearMovimiento(req, res) {
 
   try {
     const movimiento = await AppDataSource.transaction(async (manager) => {
-      const articuloRepo = manager.getRepository(ENTIDADES[entidad]);
+      const articuloRepo = manager.getRepository(configuracionEntidad.repositorio);
       const movimientoRepo = manager.getRepository('inventariomovimiento');
 
       const articulo = await articuloRepo.findOne({
@@ -138,11 +149,24 @@ async function crearMovimiento(req, res) {
         motivo: motivo?.trim() || null,
         referencia: referencia?.trim() || null,
         usuarioId: req.usuario?.id || null,
-        materialId: entidad === 'material' ? articulo.id : null,
-        gabineteId: entidad === 'gabinete' ? articulo.id : null,
+        materialId: null,
+        gabineteId: null,
+        accesorioId: null,
+        componentePCId: null,
+        [configuracionEntidad.columnaId]: articulo.id,
       });
 
-      return movimientoRepo.save(nuevoMovimiento);
+      const movimientoGuardado = await movimientoRepo.save(nuevoMovimiento);
+      await registrarEventosInventario({
+        manager,
+        entidad,
+        articulo,
+        stockAnterior,
+        stockNuevo,
+        movimiento: movimientoGuardado,
+      });
+
+      return movimientoGuardado;
     });
 
     res.status(201).json(movimiento);

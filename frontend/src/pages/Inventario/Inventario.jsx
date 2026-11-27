@@ -1,73 +1,118 @@
+import { useState } from "react";
 import Button from "../../components/Button/Button";
 import DataTable from "../../components/DataTable/DataTable";
-import EntityForm from "../../components/EntityForm/EntityForm";
 import Feedback from "../../components/Feedback/Feedback";
-import { MATERIAL_FORM } from "../../constants/FORMS";
+import StockMovementModal from "../../components/StockMovementModal/StockMovementModal";
+import {
+  INVENTARIO_ADMIN,
+  MATERIAL_ADMIN,
+  MATERIAL_MESSAGES as MM,
+  STOCK_FORM,
+  getMaterialTypeLabel,
+} from "../../constants/MATERIALES";
 import { MESSAGES } from "../../constants/MESSAGES";
-import useCrudResource from "../../hooks/useCrudResource";
-import { materialSchema } from "../../schemas/entities";
-import materialService from "../../services/materialService";
-import { getErrorMessage } from "../../utils/errors";
+import useFetch from "../../hooks/useFetch";
+import { listarMateriales } from "../../services/materialService";
 
 const M = MESSAGES.admin.materiales;
 
-const mapError = (error, fallback) =>
-  [401, 403].includes(error.response?.status)
-    ? M.authError
-    : getErrorMessage(error, fallback);
-
+// Inventario: consulta de existencias (materiales y accesorios) y registro de
+// movimientos de stock. Los datos de los artículos se administran en Materiales
+// y Accesorios; aquí solo se mueve el stock.
 const Inventario = () => {
-  const crud = useCrudResource({
-    key: "materiales",
-    service: materialService,
-    schema: materialSchema,
-    initialValues: MATERIAL_FORM.initialValues,
-    toFormValues: (material) => ({
-      nombre: material.nombre,
-      codigo: material.codigo,
-      categoria: material.categoria,
-      unidadMedida: material.unidadMedida,
-      stockActual: material.stockActual,
-      stockMinimo: material.stockMinimo,
-      costoUnitario: material.costoUnitario ?? "",
-      descripcion: material.descripcion ?? "",
-    }),
-    messages: M,
-    mapError,
-  });
-
-  const lowStock = crud.items.filter(
-    (material) => material.stockActual < material.stockMinimo,
+  const { data, loading, error, reload } = useFetch(
+    "inventario",
+    listarMateriales,
+    M.loadError,
   );
+  const items = data ?? [];
+
+  // stockModal: null (cerrado) o { material } -> material null = elegir de la lista
+  const [stockModal, setStockModal] = useState(null);
+  const [notice, setNotice] = useState(null); // { type, text }
+
+  // El backend no permite mover el stock de artículos inactivos
+  const movibles = items.filter((item) => item.activo);
+
+  const openStockModal = (material = null) => {
+    setNotice(null);
+    setStockModal({ material });
+  };
+
+  const handleStockSaved = (nuevoStock, material) => {
+    setNotice({
+      type: "success",
+      text: MM.stockUpdated(material.nombre, nuevoStock, material.unidadMedida),
+    });
+    setStockModal(null);
+    reload();
+  };
+
+  const lowStock = items.filter((item) => item.stockActual < item.stockMinimo);
+
+  const C = MATERIAL_ADMIN.columns;
 
   const columns = [
-    { header: MATERIAL_FORM.columns.name, key: "nombre" },
-    { header: MATERIAL_FORM.columns.code, key: "codigo" },
+    { header: C.code, key: "codigo" },
+    { header: C.name, key: "nombre" },
     {
-      header: MATERIAL_FORM.columns.category,
+      header: C.type,
       render: (m) => (
         <span className="rounded-full bg-blue-100 px-2 py-1 text-xs text-blue-700">
-          {m.categoria}
+          {getMaterialTypeLabel(m.categoria)}
         </span>
       ),
     },
-    { header: MATERIAL_FORM.columns.stock, render: (m) => `${m.stockActual} ${m.unidadMedida}` },
+    { header: C.unit, key: "unidadMedida" },
     {
-      header: MATERIAL_FORM.columns.actions,
-      render: (material) => (
+      header: C.currentStock,
+      render: (m) => {
+        const bajo = m.stockActual < m.stockMinimo;
+        return (
+          <div>
+            <span className={bajo ? "font-medium text-red-700" : undefined}>
+              {m.stockActual} {m.unidadMedida}
+            </span>
+            {bajo && (
+              <span className="ml-2 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
+                {MATERIAL_ADMIN.lowStockBadge}
+              </span>
+            )}
+          </div>
+        );
+      },
+    },
+    {
+      header: C.minStock,
+      render: (m) => `${m.stockMinimo} ${m.unidadMedida}`,
+    },
+    {
+      header: C.status,
+      render: (m) => (
+        <span
+          className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+            m.activo
+              ? "bg-green-100 text-green-800"
+              : "bg-neutral-200 text-neutral-600"
+          }`}
+        >
+          {m.activo
+            ? MATERIAL_ADMIN.statusActive
+            : MATERIAL_ADMIN.statusInactive}
+        </span>
+      ),
+    },
+    {
+      header: C.actions,
+      render: (m) => (
         <div className="flex gap-4">
-          <Button variant="linkEdit" onClick={() => crud.startEdit(material)}>
-            {MESSAGES.actions.edit}
-          </Button>
           <Button
-            variant="linkDelete"
-            onClick={() => {
-              if (window.confirm(MESSAGES.confirmDelete(M.item))) {
-                crud.remove(material.id);
-              }
-            }}
+            variant="linkEdit"
+            onClick={() => openStockModal(m)}
+            disabled={!m.activo}
+            title={!m.activo ? MM.stockInactive : undefined}
           >
-            {MESSAGES.actions.delete}
+            {MATERIAL_ADMIN.stockAction}
           </Button>
         </div>
       ),
@@ -75,13 +120,24 @@ const Inventario = () => {
   ];
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 space-y-6">
-      <header>
-        <h1 className="text-xl font-semibold text-neutral-900">{M.title}</h1>
-        <p className="mt-1 text-sm text-neutral-500">{M.subtitle}</p>
+    <div className="w-full space-y-6 px-4 py-8 sm:px-6">
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-xl font-semibold text-neutral-900">{M.title}</h1>
+          <p className="mt-1 text-sm text-neutral-500">
+            {INVENTARIO_ADMIN.subtitle}
+          </p>
+        </div>
+        <Button
+          variant="compact"
+          onClick={() => openStockModal()}
+          disabled={movibles.length === 0}
+        >
+          {STOCK_FORM.openButton}
+        </Button>
       </header>
-      {crud.error && <Feedback type="error">{crud.error}</Feedback>}
-      {crud.message && <Feedback type="success">{crud.message}</Feedback>}
+      {error && <Feedback type="error">{error}</Feedback>}
+      {notice && <Feedback type={notice.type}>{notice.text}</Feedback>}
 
       {lowStock.length > 0 && (
         <Feedback type="warning">
@@ -98,20 +154,20 @@ const Inventario = () => {
         </Feedback>
       )}
 
-      <EntityForm
-          fields={MATERIAL_FORM.fields.filter(
-            (field) => field.name !== "stockActual" || !crud.editingId
-          )}
-        values={crud.values}
-        onChange={crud.onChange}
-        onSubmit={crud.onSubmit}
-        onCancel={crud.cancelEdit}
-        editing={Boolean(crud.editingId)}
-        submitLabel={MATERIAL_FORM.createLabel}
-        editLabel={MESSAGES.actions.saveChanges}
+      <DataTable
+        columns={columns}
+        rows={items}
+        empty={loading ? MESSAGES.loading : INVENTARIO_ADMIN.emptyText}
       />
 
-      <DataTable columns={columns} rows={crud.items} empty={M.empty} />
+      {stockModal && (
+        <StockMovementModal
+          material={stockModal.material ?? undefined}
+          materials={movibles}
+          onClose={() => setStockModal(null)}
+          onSaved={handleStockSaved}
+        />
+      )}
     </div>
   );
 };

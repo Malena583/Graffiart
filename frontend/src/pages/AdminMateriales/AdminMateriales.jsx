@@ -3,7 +3,6 @@ import Button from "../../components/Button/Button";
 import DataTable from "../../components/DataTable/DataTable";
 import Feedback from "../../components/Feedback/Feedback";
 import MaterialFormModal from "../../components/Material/MaterialFormModal";
-import StockMovementModal from "../../components/StockMovementModal/StockMovementModal";
 import {
   MATERIAL_ADMIN,
   MATERIAL_MESSAGES as M,
@@ -21,7 +20,7 @@ const mapError = (error, fallback) =>
     ? M.authError
     : getErrorMessage(error, fallback);
 
-// stockActual no va: al editar el stock se mueve desde el botón "Stock"
+// stockActual no va: el stock solo se modifica con movimientos desde Inventario
 const toFormValues = (material) => ({
   nombre: material.nombre,
   codigo: material.codigo,
@@ -46,7 +45,6 @@ const AdminMateriales = () => {
 
   const [formOpen, setFormOpen] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [stockTarget, setStockTarget] = useState(null);
   const [notice, setNotice] = useState(null); // { type, text }
 
   const editingItem = crud.items.find((item) => item.id === crud.editingId);
@@ -91,19 +89,6 @@ const AdminMateriales = () => {
     } catch (error) {
       setNotice({ type: "error", text: mapError(error, M.statusError) });
     }
-  };
-
-  const handleStockSaved = (nuevoStock) => {
-    setNotice({
-      type: "success",
-      text: M.stockUpdated(
-        stockTarget.nombre,
-        nuevoStock,
-        stockTarget.unidadMedida,
-      ),
-    });
-    setStockTarget(null);
-    crud.reload();
   };
 
   const C = MATERIAL_ADMIN.columns;
@@ -179,14 +164,6 @@ const AdminMateriales = () => {
             {MESSAGES.actions.edit}
           </Button>
           <Button
-            variant="linkEdit"
-            onClick={() => setStockTarget(m)}
-            disabled={!m.activo}
-            title={!m.activo ? M.stockInactive : undefined}
-          >
-            {MATERIAL_ADMIN.stockAction}
-          </Button>
-          <Button
             variant={m.activo ? "linkDelete" : "linkEdit"}
             onClick={() => handleToggle(m)}
           >
@@ -198,7 +175,7 @@ const AdminMateriales = () => {
   ];
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6">
+    <div className="w-full space-y-6 px-4 py-8 sm:px-6">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold text-neutral-900">
@@ -231,14 +208,6 @@ const AdminMateriales = () => {
           saving={saving}
           error={crud.error}
           stock={editingItem}
-        />
-      )}
-
-      {stockTarget && (
-        <StockMovementModal
-          material={stockTarget}
-          onClose={() => setStockTarget(null)}
-          onSaved={handleStockSaved}
         />
       )}
     </div>

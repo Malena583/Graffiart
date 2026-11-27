@@ -97,6 +97,10 @@ const Carrito = () => {
             : { gabineteId: item.configuracion.gabineteId }),
           materialIds: item.configuracion.materialIds ?? [],
           accesorioIds: item.configuracion.accesorioIds ?? [],
+          ...(item.configuracion.colorId && {
+            colorId: item.configuracion.colorId,
+            codigoPantone: item.configuracion.codigoPantone,
+          }),
           cantidad: item.cantidad,
         });
 

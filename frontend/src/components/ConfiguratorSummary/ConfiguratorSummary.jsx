@@ -10,12 +10,13 @@ const ConfiguratorSummary = ({
   error,
   success,
   canAdd,
+  colorSummary,
   step,
   onContinue,
   onAdd,
 }) => (
-  <div className="fixed right-0 bottom-0 left-0 z-10 border-t border-neutral-200 bg-white px-4 py-3 shadow-[0_-8px_24px_rgba(0,0,0,0.06)] sm:px-6">
-    <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
+  <div className="fixed right-0 bottom-0 left-0 z-10 border-t border-neutral-200 bg-white px-4 py-3 shadow-[0_-8px_24px_rgba(0,0,0,0.06)] sm:px-8 lg:px-12">
+    <div className="flex flex-wrap items-center justify-between gap-3">
       <div>
         <p className="text-xs text-neutral-500">
           {CONFIGURATOR_TEXTS.estimatedPrice}
@@ -23,6 +24,7 @@ const ConfiguratorSummary = ({
         <p className="text-lg font-semibold text-neutral-900">
           {loading ? CONFIGURATOR_TEXTS.loading : formatPrice(total)}
         </p>
+        <p className="mt-1 text-xs text-neutral-600">{colorSummary}</p>
       </div>
       <div className="flex flex-col items-end gap-2">
         {error && <Feedback type="error">{error}</Feedback>}

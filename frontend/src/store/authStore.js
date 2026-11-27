@@ -9,9 +9,16 @@ const readStoredUser = () => {
   }
 };
 
+// Sesión guardada: solo vale si hay token y usuario a la vez. El usuario guardado se usa
+// para armar la interfaz; los permisos reales los decide siempre el backend.
+const readStoredSession = () => {
+  const token = localStorage.getItem(STORAGE_KEYS.token) || null;
+  const usuario = token ? readStoredUser() : null;
+  return usuario ? { usuario, token } : { usuario: null, token: null };
+};
+
 export const useAuthStore = create((set) => ({
-  usuario: readStoredUser(),
-  token: localStorage.getItem(STORAGE_KEYS.token) || null,
+  ...readStoredSession(),
   login: (usuario, token) => {
     localStorage.removeItem("token");
     localStorage.removeItem("usuario");

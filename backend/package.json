@@ -4,6 +4,8 @@
   "main": "index.js",
   "scripts": {
     "test": "node --test",
+    "prepare:mysql-test": "node scripts/prepare-notifications-mysql-schema.js",
+    "test:mysql-integration": "node --test integration-tests/notificaciones.mysql.integration.js",
     "dev": "nodemon index.js",
     "crear-admin": "node scripts/crear-admin.js",
     "seed": "node scripts/seed.js",

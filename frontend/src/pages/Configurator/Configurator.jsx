@@ -18,7 +18,9 @@ import {
   validarConfiguracion,
 } from "../../services/gabineteService";
 import useFetch from "../../hooks/useFetch";
-import useConfigurador from "../../hooks/useConfigurador";
+import useConfigurador, {
+  PANTONE_COLOR_UPDATE_REQUIRED,
+} from "../../hooks/useConfigurador";
 
 const ACCEPTED_IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
 const STEPS = [
@@ -29,6 +31,13 @@ const STEPS = [
 
 const getSelectedIds = (value) =>
   Array.isArray(value) ? value : value ? [value] : [];
+
+const LEGACY_COLOR_FIELDS = new Set([
+  "color",
+  "colorHex",
+  "codigoHex",
+  "hex",
+]);
 
 const Configurator = () => {
   const { seleccion, seleccionar, cargarDiseno } = useConfigurador();
@@ -145,14 +154,13 @@ const Configurator = () => {
         id: "color",
         titulo: "Color",
         tipo: "simple",
-        // Solo llegan los colores activos; el hex se usa para pintar el gabinete
+        // Solo llegan los colores activos; la representación es textual.
         opciones: (colores ?? []).map((color) => ({
           id: color.id,
           label: color.nombre,
-          hex: color.codigoHex,
+          codigoPantone: color.codigoPantone,
           precio: 0,
           disponible: true,
-          estado: color.codigoHex,
         })),
         mensajeVacio: coloresError || CONFIGURATOR_TEXTS.noColorOptions,
       },
@@ -175,16 +183,35 @@ const Configurator = () => {
   const colorOptions =
     categories.find((category) => category.id === "color")?.opciones ?? [];
   const selectedColor = colorOptions.find(
-    (option) => option.id === seleccion.color,
+    (option) => option.id === seleccion.colorId,
   );
-  // Un color que ya no está activo se conserva en el diseño guardado (se sigue
-  // viendo en el preview), pero no se puede comprar hasta elegir otro.
-  const colorUnavailable = Boolean(seleccion.color) && !selectedColor;
-  const colorInfo = selectedColor
-    ? { colorNombre: selectedColor.label, colorHex: selectedColor.hex }
-    : seleccion.color
-      ? { colorNombre: seleccion.colorNombre, colorHex: seleccion.colorHex }
-      : {};
+  const hasSavedColorSelection = Boolean(
+    seleccion.colorId || seleccion.colorNombre || seleccion.codigoPantone,
+  );
+  const colorCodeChanged =
+    selectedColor &&
+    seleccion.codigoPantone &&
+    selectedColor.codigoPantone !== seleccion.codigoPantone;
+  const colorUnavailable = Boolean(
+    seleccion[PANTONE_COLOR_UPDATE_REQUIRED] ||
+      (hasSavedColorSelection && (!selectedColor || colorCodeChanged)),
+  );
+  const selectedPantoneColor = colorUnavailable ? null : selectedColor;
+  const selectionForOptions = colorUnavailable
+    ? {
+        ...seleccion,
+        colorId: undefined,
+        colorNombre: undefined,
+        codigoPantone: undefined,
+      }
+    : seleccion;
+  const colorInfo = selectedPantoneColor
+    ? {
+        colorId: selectedPantoneColor.id,
+        colorNombre: selectedPantoneColor.label,
+        codigoPantone: selectedPantoneColor.codigoPantone,
+      }
+    : {};
   const selectedSize = tamanos?.find(
     (tamano) => tamano.codigo === seleccion.tamano,
   );
@@ -197,12 +224,24 @@ const Configurator = () => {
     .map((id) => accessoryOptions.find((option) => option.id === id))
     .filter(Boolean);
   const savedConfiguration = {
-    ...seleccion,
+    ...Object.fromEntries(
+      Object.entries(seleccion).filter(
+        ([campo]) =>
+          !LEGACY_COLOR_FIELDS.has(campo) &&
+        ![
+          "colorId",
+          "colorNombre",
+          "codigoPantone",
+          PANTONE_COLOR_UPDATE_REQUIRED,
+        ].includes(campo),
+      ),
+    ),
     ...colorInfo,
     tamano: seleccion.tamano,
     tamanoNombre: selectedSize?.nombre ?? "",
     materialesNombres: selectedMaterials.map((option) => option.label),
     accesoriosNombres: selectedAccessories.map((option) => option.label),
+    ...(colorUnavailable && { [PANTONE_COLOR_UPDATE_REQUIRED]: true }),
   };
   const total = [
     ...sizeOptions.filter((option) => option.id === seleccion.tamano),
@@ -222,7 +261,7 @@ const Configurator = () => {
   );
 
   const blockedMessage = colorUnavailable
-    ? CONFIGURATOR_TEXTS.colorUnavailable
+    ? CONFIGURATOR_TEXTS.legacyColorNeedsUpdate
     : CONFIGURATOR_TEXTS.configurationRequired;
 
   const handleImageChange = (event) => {
@@ -263,6 +302,10 @@ const Configurator = () => {
       tamanoId: selectedSize.codigo,
       materialIds: selectedMaterialIds,
       accesorioIds: selectedAccessoryIds,
+      ...(selectedColor && {
+        colorId: selectedColor.id,
+        codigoPantone: selectedColor.codigoPantone,
+      }),
     };
 
     try {
@@ -288,11 +331,7 @@ const Configurator = () => {
         tamanoNombre: selectedSize.nombre,
         materiales: selectedMaterials.map((option) => option.label),
         accesorios: selectedAccessories.map((option) => option.label),
-        ...(selectedColor && {
-          colorId: selectedColor.id,
-          colorNombre: selectedColor.label,
-          colorHex: selectedColor.hex,
-        }),
+        ...colorInfo,
         imagen,
       };
 
@@ -300,7 +339,9 @@ const Configurator = () => {
         `${CONFIGURATOR_TEXTS.sizeLabel}: ${selectedSize.nombre}`,
         ...selectedMaterials.map((option) => `${CONFIGURATOR_TEXTS.materialLabel}: ${option.label}`),
         ...(selectedColor
-          ? [`${CONFIGURATOR_TEXTS.colorLabel}: ${selectedColor.label}`]
+          ? [
+              `${CONFIGURATOR_TEXTS.colorLabel}: ${selectedColor.label} (Pantone Solid Coated ${selectedColor.codigoPantone})`,
+            ]
           : []),
         ...selectedAccessories.map((option) => `${CONFIGURATOR_TEXTS.accessoriesLabel}: ${option.label}`),
       ].join("\n");
@@ -340,7 +381,7 @@ const Configurator = () => {
   const renderOptions = () => (
     <ConfiguratorOptions
       categorias={categories}
-      seleccion={seleccion}
+      seleccion={selectionForOptions}
       onSeleccionar={(...args) => {
         setActionError("");
         setSuccess("");
@@ -393,6 +434,25 @@ const Configurator = () => {
       </div>
 
       {imageError && <Feedback type="error">{imageError}</Feedback>}
+      {colorUnavailable && (
+        <div
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900"
+          role="alert"
+        >
+          <p>{CONFIGURATOR_TEXTS.legacyColorNeedsUpdate}</p>
+          <button
+            type="button"
+            onClick={() => {
+              setActionError("");
+              setSuccess("");
+              seleccionar("color", null, false);
+            }}
+            className="rounded-lg border border-amber-700 px-3 py-2 font-semibold text-amber-900 hover:bg-amber-100"
+          >
+            Quitar color anterior y continuar sin color
+          </button>
+        </div>
+      )}
       {step === 3 && loadError && <Feedback type="error">{loadError}</Feedback>}
       <input
         ref={imageInput}
@@ -435,7 +495,7 @@ const Configurator = () => {
             />
           ) : (
             <ConfiguratorPreview
-              seleccion={savedConfiguration}
+              seleccion={selectionForOptions}
               categorias={categories}
               imagen=""
             />
@@ -469,7 +529,7 @@ const Configurator = () => {
           ) : (
             <div className="space-y-6 pb-28">
               <ConfiguratorPreview
-                seleccion={seleccion}
+                seleccion={selectionForOptions}
                 categorias={categories}
                 imagen=""
               />
@@ -540,18 +600,11 @@ const Configurator = () => {
                   {CONFIGURATOR_TEXTS.colorLabel}
                 </dt>
                 <dd className="mt-1 text-neutral-900">
-                  {colorInfo.colorNombre || colorInfo.colorHex ? (
-                    <span className="inline-flex items-center gap-2">
-                      <span
-                        aria-hidden="true"
-                        className="inline-block h-4 w-4 rounded-full border border-neutral-400"
-                        style={{ backgroundColor: colorInfo.colorHex }}
-                      />
-                      {colorInfo.colorNombre || colorInfo.colorHex}
-                    </span>
-                  ) : (
-                    CONFIGURATOR_TEXTS.noColorSelected
-                  )}
+                  {selectedPantoneColor
+                    ? `${selectedPantoneColor.label} · Pantone Solid Coated ${selectedPantoneColor.codigoPantone}`
+                    : colorUnavailable
+                      ? CONFIGURATOR_TEXTS.legacyColorNeedsUpdate
+                      : CONFIGURATOR_TEXTS.noColorSelected}
                 </dd>
               </div>
               <div>
@@ -607,6 +660,11 @@ const Configurator = () => {
           }
           success={success}
           canAdd={canAdd}
+          colorSummary={
+            selectedPantoneColor
+              ? `${selectedPantoneColor.label} · Pantone Solid Coated ${selectedPantoneColor.codigoPantone}`
+              : CONFIGURATOR_TEXTS.noColorSelected
+          }
           step={step}
           onContinue={() => {
             setActionError("");
@@ -629,6 +687,11 @@ const Configurator = () => {
           }
           success={success}
           canAdd={canAdd}
+          colorSummary={
+            selectedPantoneColor
+              ? `${selectedPantoneColor.label} · Pantone Solid Coated ${selectedPantoneColor.codigoPantone}`
+              : CONFIGURATOR_TEXTS.noColorSelected
+          }
           step={step}
           onAdd={handleAddToCart}
         />

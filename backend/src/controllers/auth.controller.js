@@ -1,7 +1,7 @@
-
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const { repo } = require('../lib/data-source');
+const { JWT_SECRET, JWT_ALGORITHM } = require('../lib/jwt');
 
 const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
 async function login(req, res) {
@@ -12,13 +12,16 @@ async function login(req, res) {
     }
     const normalizedEmail = email.trim().toLowerCase();
     const usuario = await repo('usuario').findOneBy({ email: normalizedEmail });
-    if (!usuario || !(await bcrypt.compare(password, usuario.passwordHash))) {
+    const passwordValida = usuario ? await bcrypt.compare(password, usuario.passwordHash) : false;
+    // Mismo error para email inexistente, contraseña incorrecta o cuenta desactivada,
+    // para no permitir enumerar usuarios.
+    if (!usuario || !passwordValida || !usuario.activo) {
       return res.status(401).json({ error: 'Credenciales inválidas. Verificá tu email y contraseña.' });
     }
     const token = jwt.sign(
       { id: usuario.id, email: usuario.email, rol: usuario.rol },
-      process.env.JWT_SECRET || 'graffiart-dev-secret',
-      { expiresIn: '8h' }
+      JWT_SECRET,
+      { algorithm: JWT_ALGORITHM, expiresIn: '8h' }
     );
     res.json({
       token,

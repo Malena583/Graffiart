@@ -3,7 +3,7 @@
 //   title: nombre de la sección
 const AdminPlaceholder = ({ title }) => {
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8 sm:px-6">
+    <div className="w-full space-y-6 px-4 py-8 sm:px-6">
       <header>
         <h1 className="text-xl font-semibold text-neutral-900">{title}</h1>
         <p className="mt-1 text-sm text-neutral-500">

@@ -43,6 +43,18 @@ const useCrudResource = ({
     setValues(toFormValues(item));
   };
 
+  const startCreate = (prefill = {}) => {
+    clearFeedback();
+    setEditingId(null);
+    const nextValues = { ...initialValues };
+    Object.keys(initialValues).forEach((key) => {
+      if (Object.prototype.hasOwnProperty.call(prefill, key)) {
+        nextValues[key] = prefill[key];
+      }
+    });
+    setValues(nextValues);
+  };
+
   const cancelEdit = () => {
     clearFeedback();
     resetForm();
@@ -100,6 +112,7 @@ const useCrudResource = ({
     editingId,
     onChange,
     onSubmit,
+    startCreate,
     startEdit,
     cancelEdit,
     remove,

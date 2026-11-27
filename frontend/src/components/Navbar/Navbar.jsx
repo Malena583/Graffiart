@@ -1,32 +1,22 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Search, ShoppingBag, UserRound } from "lucide-react";
-import { Link, useNavigate } from "react-router";
+import { useEffect, useRef, useState } from "react";
+import { LayoutDashboard, ShoppingBag, UserRound } from "lucide-react";
+import { Link } from "react-router";
 import { ROLES } from "../../constants/APP";
-import { MESSAGES } from "../../constants/MESSAGES";
 import { NAVBAR } from "../../constants/NAVBAR";
 import { ROUTES } from "../../constants/ROUTES";
 import useFetch from "../../hooks/useFetch";
 import { listarCategorias } from "../../services/categoriaService";
 import { selectCantidadTotal, useCartStore } from "../../store/cartStore";
 import { useAuthStore } from "../../store/authStore";
-import { getPostLoginRoute } from "../../utils/authRedirect";
 import GraffiartLink from "../GraffiartLink/GraffiartLink";
 import NavItem from "../NavItem/NavItem";
-import AuthPanel from "./AuthPanel";
-import CartPanel from "./CartPanel";
-import ProfilePanel from "./ProfilePanel";
 import SearchPanel from "./SearchPanel";
-import SidePanel from "./SidePanel";
 
-// Barra de navegación superior: links del sitio, perfil o login, cerrar sesión y carrito con la cantidad de productos.
 const Navbar = () => {
-  const navigate = useNavigate();
   const [categoriesOpen, setCategoriesOpen] = useState(false);
-  const [activePanel, setActivePanel] = useState(null);
+  const [searchQuery, setSearchQuery] = useState("");
   const hoverTimeout = useRef(null);
   const usuario = useAuthStore((state) => state.usuario);
-  const logout = useAuthStore((state) => state.logout);
-  const login = useAuthStore((state) => state.login);
   const cantidad = useCartStore(selectCantidadTotal);
   const {
     data: categories,
@@ -39,23 +29,10 @@ const Navbar = () => {
     NAVBAR.categories.error,
   );
   const isAdmin = usuario?.rol === ROLES.admin;
-  const links = isAdmin ? [...NAVBAR.links, ...NAVBAR.adminLinks] : NAVBAR.links;
-  const closePanel = useCallback(() => setActivePanel(null), []);
-  const panelTitles = {
-    search: MESSAGES.navbarPanels.search,
-    profile: MESSAGES.navbarPanels.profile,
-    cart: MESSAGES.navbarPanels.cart,
-  };
-
-  const togglePanel = (panel) => {
-    clearTimeout(hoverTimeout.current);
-    setCategoriesOpen(false);
-    setActivePanel((currentPanel) => (currentPanel === panel ? null : panel));
-  };
 
   const openCategories = () => {
     if (!categoriesOpen) {
-      setActivePanel(null);
+      setSearchQuery("");
       setCategoriesOpen(true);
       reloadCategories();
     }
@@ -67,7 +44,6 @@ const Navbar = () => {
       setCategoriesOpen(false);
       return;
     }
-    setActivePanel(null);
     openCategories();
   };
 
@@ -80,15 +56,6 @@ const Navbar = () => {
     setCategoriesOpen(false);
   };
 
-  // Login desde el panel lateral: el cliente se queda donde está y el admin va al panel.
-  const handlePanelLoginSuccess = ({ usuario: authenticatedUser, token }) => {
-    login(authenticatedUser, token);
-    setActivePanel(null);
-    if (authenticatedUser?.rol === ROLES.admin) {
-      navigate(getPostLoginRoute(authenticatedUser));
-    }
-  };
-
   useEffect(
     () => () => clearTimeout(hoverTimeout.current),
     [],
@@ -96,17 +63,17 @@ const Navbar = () => {
 
   return (
     <header className="px-4 pt-4">
-      <nav className="grid h-[76px] grid-cols-[auto_1fr_auto] items-center gap-4 rounded-xl bg-neutral-900 px-5 sm:px-8">
+      <nav className="grid min-h-[76px] grid-cols-[auto_1fr] items-center gap-x-3 gap-y-3 rounded-xl bg-neutral-900 px-4 py-3 sm:px-6 xl:flex xl:h-[76px] xl:justify-between xl:gap-6 xl:px-8 xl:py-0">
         <GraffiartLink className="text-lg font-semibold text-white" />
 
-        <div className="flex h-full items-center justify-center gap-5 sm:gap-8">
-          {links.map(({ label, to }) => (
+        <div className="col-span-2 row-start-2 flex min-h-10 flex-wrap items-center justify-center gap-x-4 gap-y-1 xl:col-span-1 xl:row-start-auto xl:h-[76px] xl:flex-nowrap xl:gap-6">
+          {NAVBAR.links.map(({ label, to }) => (
             <NavItem key={to} to={to}>
               {label}
             </NavItem>
           ))}
           <div
-            className="relative flex h-full items-center"
+            className="relative flex h-10 items-center xl:h-full"
             onMouseEnter={handleCategoriesMouseEnter}
             onMouseLeave={handleCategoriesMouseLeave}
           >
@@ -117,7 +84,7 @@ const Navbar = () => {
               onClick={toggleCategories}
               className={`relative flex h-full items-center text-sm transition-colors ${
                 categoriesOpen
-                  ? "font-semibold text-white after:absolute after:inset-x-0 after:bottom-5 after:h-0.5 after:bg-white"
+                  ? "font-semibold text-white after:absolute after:inset-x-0 after:bottom-1 after:h-0.5 after:bg-white xl:after:bottom-5"
                   : "text-neutral-400 hover:text-white"
               }`}
             >
@@ -156,56 +123,70 @@ const Navbar = () => {
               </div>
             )}
           </div>
+          {!usuario && (
+            <>
+              <Link
+                to={ROUTES.login}
+                className="flex h-10 items-center whitespace-nowrap text-sm text-neutral-400 transition-colors hover:text-white"
+              >
+                {NAVBAR.aria.login}
+              </Link>
+              <Link
+                to={ROUTES.register}
+                className="flex h-10 items-center whitespace-nowrap text-sm text-neutral-400 transition-colors hover:text-white"
+              >
+                {NAVBAR.aria.register}
+              </Link>
+            </>
+          )}
         </div>
 
-        <div className="flex items-center justify-end gap-4 text-white sm:gap-5">
-          <button
-            type="button"
-            onClick={() => togglePanel("search")}
-            aria-label={MESSAGES.navbarPanels.search}
-            aria-expanded={activePanel === "search"}
-            className="cursor-pointer transition hover:text-neutral-300"
-          >
-            <Search size={19} />
-          </button>
-          <button
-            type="button"
-            onClick={() => togglePanel("profile")}
+        <div className="col-span-2 row-start-3 min-w-0 xl:col-span-1 xl:row-start-auto xl:w-64 xl:shrink-0">
+          <SearchPanel
+            query={searchQuery}
+            onQueryChange={setSearchQuery}
+            onFocus={() => setCategoriesOpen(false)}
+          />
+        </div>
+
+        <div className="col-start-2 row-start-1 flex items-center justify-end gap-2 text-white sm:gap-3 xl:col-start-auto xl:row-start-auto">
+          {isAdmin && (
+            <Link
+              to={NAVBAR.backToAdmin.to}
+              aria-label={NAVBAR.backToAdmin.label}
+              className="flex items-center gap-2 whitespace-nowrap rounded-lg border border-white/30 px-2 py-1.5 text-xs font-semibold transition hover:bg-white/10 sm:px-3"
+            >
+              <LayoutDashboard size={16} aria-hidden="true" />
+              <span className="hidden sm:inline">{NAVBAR.backToAdmin.label}</span>
+            </Link>
+          )}
+          <Link
+            to={ROUTES.profile}
             aria-label={NAVBAR.aria.profile}
-            aria-expanded={activePanel === "profile"}
             title={usuario?.nombre}
-            className="cursor-pointer transition hover:text-neutral-300"
+            className="flex items-center gap-2 whitespace-nowrap rounded-lg p-2 transition hover:bg-white/10 hover:text-neutral-300"
           >
-            <UserRound size={19} />
-          </button>
-          <button
-            type="button"
-            onClick={() => togglePanel("cart")}
+            <UserRound size={19} aria-hidden="true" />
+            {usuario && (
+              <span className="hidden text-sm sm:inline">
+                {NAVBAR.aria.profile}
+              </span>
+            )}
+          </Link>
+          <Link
+            to={ROUTES.cart}
             aria-label={NAVBAR.aria.cart}
-            aria-expanded={activePanel === "cart"}
-            className="relative cursor-pointer transition hover:text-neutral-300"
+            className="relative rounded-lg p-2 transition hover:bg-white/10 hover:text-neutral-300"
           >
-            <ShoppingBag size={19} />
+            <ShoppingBag size={19} aria-hidden="true" />
             {cantidad > 0 && (
-              <span className="absolute -top-2 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-blue-600 px-1 text-[10px] font-semibold">
+              <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-blue-600 px-1 text-[10px] font-semibold">
                 {cantidad}
               </span>
             )}
-          </button>
+          </Link>
         </div>
       </nav>
-      {activePanel && (
-        <SidePanel title={panelTitles[activePanel]} onClose={closePanel}>
-          {activePanel === "search" && <SearchPanel onClose={closePanel} />}
-          {activePanel === "profile" &&
-            (usuario ? (
-              <ProfilePanel onLogout={logout} />
-            ) : (
-              <AuthPanel onLoginSuccess={handlePanelLoginSuccess} />
-            ))}
-          {activePanel === "cart" && <CartPanel onClose={closePanel} />}
-        </SidePanel>
-      )}
     </header>
   );
 };

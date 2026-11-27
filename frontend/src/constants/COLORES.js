@@ -2,20 +2,19 @@
 // frontend/src/constants/COLORES.js
 // Textos y configuración del CRUD de colores de personalización.
  
-// Etiquetas para los mensajes de validación (schemas/color.js).
+// Etiquetas para los mensajes de validación.
 export const COLOR_LABELS = {
   name: "El nombre",
-  hex: "El código hexadecimal",
+  pantone: "El código Pantone Solid Coated (C)",
 };
  
-export const COLOR_HEX_PATTERN = /^#[0-9A-F]{6}$/;
-export const COLOR_DEFAULT_HEX = "#000000";
+export const COLOR_PANTONE_PATTERN = /^\d{1,5} C$/;
  
 export const COLOR_FORM = {
   initialValues: {
     nombre: "",
-    codigoHex: "",
-    activo: "true",
+    codigoPantone: "",
+    activo: "false",
   },
   fields: {
     nombre: {
@@ -24,11 +23,11 @@ export const COLOR_FORM = {
       placeholder: "Rojo intenso",
       maxLength: 50,
     },
-    codigoHex: {
-      name: "codigoHex",
-      label: "Código hexadecimal",
-      placeholder: "#FF0000",
-      maxLength: 7,
+    codigoPantone: {
+      name: "codigoPantone",
+      label: "Código Pantone Solid Coated (C)",
+      placeholder: "185 C",
+      maxLength: 20,
     },
     activo: {
       name: "activo",
@@ -40,11 +39,9 @@ export const COLOR_FORM = {
       ],
     },
   },
-  pickerLabel: "Elegir color",
   columns: {
     name: "Nombre",
-    sample: "Muestra",
-    hex: "Código",
+    pantone: "Pantone Solid Coated (C)",
     status: "Estado",
     actions: "Acciones",
   },
@@ -62,7 +59,7 @@ export const COLOR_FORM = {
  
 export const COLOR_MESSAGES = {
   subtitle:
-    "Administrá los colores disponibles en el configurador. Los colores desactivados dejan de ofrecerse, pero se conservan en los diseños y pedidos existentes.",
+    "Administrá los colores Pantone Solid Coated (C). Los colores sin código quedan inactivos hasta que se les asigne una referencia válida.",
   loadError: "No se pudieron cargar los colores.",
   saveError: "No se pudo guardar el color.",
   deleteError: "No se pudo eliminar el color.",
@@ -73,6 +70,9 @@ export const COLOR_MESSAGES = {
   activated: (nombre) => `El color «${nombre}» quedó activo.`,
   deactivated: (nombre) =>
     `El color «${nombre}» quedó inactivo y ya no se ofrece en el configurador.`,
+  pendingCode: "Pendiente de asignación",
+  pantoneFormatError:
+    "Ingresá un código Pantone Solid Coated (C), por ejemplo 185 C.",
   authError:
     "Necesitás iniciar sesión como administrador para modificar colores.",
 };

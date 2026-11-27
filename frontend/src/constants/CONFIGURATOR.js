@@ -56,6 +56,8 @@ export const CONFIGURATOR_TEXTS = {
   noColorSelected: "Sin color seleccionado",
   colorUnavailable:
     "El color elegido ya no está disponible. Elegí otro color para continuar.",
+  legacyColorNeedsUpdate:
+    "Este diseño tiene un color anterior sin una referencia Pantone activa. Elegí un color Pantone para actualizarlo.",
   colorLoadError: "No se pudieron cargar los colores.",
   uploadedImage: "Imagen cargada para el diseño",
   savedDesigns: "Diseños guardados",

@@ -38,7 +38,7 @@ const Home = () => {
     <main className="flex flex-1 flex-col">
       <Hero />
       <section className="w-full bg-neutral-100 px-4 py-12 sm:px-8 lg:px-12">
-        <div className="mx-auto w-full max-w-6xl space-y-8">
+        <div className="w-full space-y-8">
           <h2 className="text-center text-3xl font-bold text-neutral-900">
             {MESSAGES.homeCategories.title}
           </h2>

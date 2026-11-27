@@ -101,6 +101,8 @@ export const MATERIAL_FORM = {
     { name: "stockMinimo", label: "Cantidad de stock mínimo", type: "number", min: "1", step: "1", placeholder: "Ej: 5", half: true },
     { name: "costoUnitario", label: "Costo unitario", type: "number", step: "0.01", half: true },
     { name: "descripcion", label: "Descripción", half: true },
+    { name: "stockActual", label: "Cantidad de stock actual", type: "number", min: "0", step: "1", placeholder: "Ej: 10", half: true },
+    { name: "stockMinimo", label: "Cantidad de stock mínimo", type: "number", min: "0", step: "1", placeholder: "Ej: 5", half: true },
   ],
   columns: {
     name: "Nombre",
