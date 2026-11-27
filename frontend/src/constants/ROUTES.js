@@ -5,6 +5,7 @@ export const ROUTES = {
   productDetail: (id) => `/productos/${id}`,
   productDetailPattern: "/productos/:id",
   cart: "/carrito",
+  tracking: "/seguimiento",
   login: "/login",
   register: "/register",
   forgotPassword: "/forgot-password",

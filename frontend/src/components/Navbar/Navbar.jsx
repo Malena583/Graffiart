@@ -1,11 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { LayoutDashboard, ShoppingBag, UserRound } from "lucide-react";
 import { Link } from "react-router";
 import { ROLES } from "../../constants/APP";
 import { NAVBAR } from "../../constants/NAVBAR";
 import { ROUTES } from "../../constants/ROUTES";
-import useFetch from "../../hooks/useFetch";
-import { listarCategorias } from "../../services/categoriaService";
 import { selectCantidadTotal, useCartStore } from "../../store/cartStore";
 import { useAuthStore } from "../../store/authStore";
 import GraffiartLink from "../GraffiartLink/GraffiartLink";
@@ -13,53 +11,10 @@ import NavItem from "../NavItem/NavItem";
 import SearchPanel from "./SearchPanel";
 
 const Navbar = () => {
-  const [categoriesOpen, setCategoriesOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const hoverTimeout = useRef(null);
   const usuario = useAuthStore((state) => state.usuario);
   const cantidad = useCartStore(selectCantidadTotal);
-  const {
-    data: categories,
-    loading: categoriesLoading,
-    error: categoriesError,
-    reload: reloadCategories,
-  } = useFetch(
-    "navbar-categories",
-    listarCategorias,
-    NAVBAR.categories.error,
-  );
   const isAdmin = usuario?.rol === ROLES.admin;
-
-  const openCategories = () => {
-    if (!categoriesOpen) {
-      setSearchQuery("");
-      setCategoriesOpen(true);
-      reloadCategories();
-    }
-  };
-
-  const toggleCategories = () => {
-    clearTimeout(hoverTimeout.current);
-    if (categoriesOpen) {
-      setCategoriesOpen(false);
-      return;
-    }
-    openCategories();
-  };
-
-  const handleCategoriesMouseEnter = () => {
-    hoverTimeout.current = setTimeout(openCategories, 100);
-  };
-
-  const handleCategoriesMouseLeave = () => {
-    clearTimeout(hoverTimeout.current);
-    setCategoriesOpen(false);
-  };
-
-  useEffect(
-    () => () => clearTimeout(hoverTimeout.current),
-    [],
-  );
 
   return (
     <header className="px-4 pt-4">
@@ -72,57 +27,6 @@ const Navbar = () => {
               {label}
             </NavItem>
           ))}
-          <div
-            className="relative flex h-10 items-center xl:h-full"
-            onMouseEnter={handleCategoriesMouseEnter}
-            onMouseLeave={handleCategoriesMouseLeave}
-          >
-            <button
-              type="button"
-              aria-haspopup="true"
-              aria-expanded={categoriesOpen}
-              onClick={toggleCategories}
-              className={`relative flex h-full items-center text-sm transition-colors ${
-                categoriesOpen
-                  ? "font-semibold text-white after:absolute after:inset-x-0 after:bottom-1 after:h-0.5 after:bg-white xl:after:bottom-5"
-                  : "text-neutral-400 hover:text-white"
-              }`}
-            >
-              {NAVBAR.categories.label}
-            </button>
-            {categoriesOpen && (
-              <div
-                role="menu"
-                className="absolute top-full left-1/2 z-50 min-w-52 -translate-x-1/2 rounded-xl border border-neutral-200 bg-white p-2 text-neutral-900 shadow-lg"
-              >
-                {categoriesLoading ? (
-                  <p className="px-4 py-2 text-sm text-neutral-500">
-                    {NAVBAR.categories.loading}
-                  </p>
-                ) : categoriesError ? (
-                  <p className="px-4 py-2 text-sm text-red-600" role="status">
-                    {categoriesError}
-                  </p>
-                ) : categories?.length ? (
-                  categories.map((category) => (
-                    <Link
-                      key={category.id}
-                      to={`${ROUTES.products}?categoria=${encodeURIComponent(category.id)}`}
-                      role="menuitem"
-                      onClick={() => setCategoriesOpen(false)}
-                      className="block rounded-lg px-4 py-2 text-sm hover:bg-neutral-100"
-                    >
-                      {category.nombre}
-                    </Link>
-                  ))
-                ) : (
-                  <p className="px-4 py-2 text-sm text-neutral-500" role="status">
-                    {NAVBAR.categories.empty}
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
           {!usuario && (
             <>
               <Link
@@ -145,7 +49,6 @@ const Navbar = () => {
           <SearchPanel
             query={searchQuery}
             onQueryChange={setSearchQuery}
-            onFocus={() => setCategoriesOpen(false)}
           />
         </div>
 

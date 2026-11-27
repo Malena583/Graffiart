@@ -76,6 +76,7 @@ export const MESSAGES = {
     free: "Gratis",
     total: "Total",
     checkout: "Finalizar compra",
+    followOrder: "Seguir mi pedido",
     validatingAvailability: "Validando disponibilidad...",
     availabilityError: "No se pudo confirmar la disponibilidad de los productos del carrito.",
     changedCart: "El carrito cambió durante la validación. Volvé a intentar.",

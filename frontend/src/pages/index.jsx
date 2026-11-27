@@ -17,6 +17,7 @@ import Perfil from "./Perfil/Perfil";
 import ProductoDetalle from "./ProductoDetalle/ProductoDetalle";
 import Productos from "./Productos/Productos";
 import Register from "./Register/Register";
+import SeguimientoPedido from "./SeguimientoPedido/SeguimientoPedido";
 import AdminPedidos from "./AdminPedidos/AdminPedidos";
 import AdminMateriales from "./AdminMateriales/AdminMateriales";
 import TecnicoDashboard from "./Tecnico/TecnicoDashboard";
@@ -46,6 +47,7 @@ export {
   ProductoDetalle,
   Productos,
   Register,
+  SeguimientoPedido,
   AdminPedidos,
   AdminMateriales,
   TecnicoDashboard,

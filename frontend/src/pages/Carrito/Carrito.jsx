@@ -210,12 +210,20 @@ const Carrito = () => {
             número de pedido para consultar su estado.
           </p>
 
-          <Link
-            to={ROUTES.products}
-            className="inline-block rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white"
-          >
-            {M.viewCatalog}
-          </Link>
+          <div className="flex flex-wrap gap-3">
+            <Link
+              to={ROUTES.tracking}
+              className="inline-block rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white"
+            >
+              {M.followOrder}
+            </Link>
+            <Link
+              to={ROUTES.products}
+              className="inline-block rounded-lg border border-neutral-300 px-4 py-2 text-sm font-semibold text-neutral-800"
+            >
+              {M.viewCatalog}
+            </Link>
+          </div>
         </div>
       </MainContainer>
     );
