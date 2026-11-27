@@ -1,4 +1,7 @@
+import { MEDIDAS_DIMENSIONES_FORM } from "./FORMS";
+
 export const COMPONENTE_PC_FORM = {
+  dimensions: MEDIDAS_DIMENSIONES_FORM,
   initialValues: {
     nombre: "",
     categoriaId: "",
@@ -10,6 +13,9 @@ export const COMPONENTE_PC_FORM = {
     stockActual: "0",
     stockMinimo: "0",
     descripcion: "",
+    anchoCm: "",
+    altoCm: "",
+    profundidadCm: "",
   },
   fields: [
     { name: "nombre", label: "Nombre", maxLength: 150, half: true },
@@ -79,6 +85,7 @@ export const COMPONENTE_PC_FORM = {
     minimumStock: "Stock mínimo",
     status: "Estado",
     actions: "Acciones",
+    dimensions: MEDIDAS_DIMENSIONES_FORM.column,
   },
   pageTitle: "Componentes de PC",
   createButton: "Crear componente",

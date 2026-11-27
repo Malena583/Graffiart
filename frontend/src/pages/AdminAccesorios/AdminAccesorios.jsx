@@ -32,7 +32,22 @@ const toFormValues = (accesorio) => ({
   precioVenta: accesorio.precioVenta ?? "",
   stockMinimo: accesorio.stockMinimo ?? 0,
   descripcion: accesorio.descripcion ?? "",
+  anchoCm: accesorio.anchoCm ?? "",
+  altoCm: accesorio.altoCm ?? "",
+  profundidadCm: accesorio.profundidadCm ?? "",
 });
+
+const formatDimensions = (accesorio) => {
+  const values = [
+    accesorio.anchoCm,
+    accesorio.altoCm,
+    accesorio.profundidadCm,
+  ];
+  if (values.some((value) => value === null || value === undefined || value === "")) {
+    return ACCESORIO_FORM.dimensions.empty;
+  }
+  return `${values.join(ACCESORIO_FORM.dimensions.separator)}${ACCESORIO_FORM.dimensions.unit}`;
+};
 
 const categoryMessages = {
   loadError: M.categoryLoadError,
@@ -186,6 +201,10 @@ const AdminAccesorios = () => {
     {
       header: ACCESORIO_FORM.columns.category,
       render: (accesorio) => accesorio.categoria?.nombre || "-",
+    },
+    {
+      header: ACCESORIO_FORM.columns.dimensions,
+      render: formatDimensions,
     },
     {
       header: ACCESORIO_FORM.columns.cost,

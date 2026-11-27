@@ -37,7 +37,22 @@ const toFormValues = (componente) => ({
   precioVenta: componente.precioVenta ?? "",
   stockMinimo: componente.stockMinimo ?? 0,
   descripcion: componente.descripcion ?? "",
+  anchoCm: componente.anchoCm ?? "",
+  altoCm: componente.altoCm ?? "",
+  profundidadCm: componente.profundidadCm ?? "",
 });
+
+const formatDimensions = (componente) => {
+  const values = [
+    componente.anchoCm,
+    componente.altoCm,
+    componente.profundidadCm,
+  ];
+  if (values.some((value) => value === null || value === undefined || value === "")) {
+    return COMPONENTE_PC_FORM.dimensions.empty;
+  }
+  return `${values.join(COMPONENTE_PC_FORM.dimensions.separator)}${COMPONENTE_PC_FORM.dimensions.unit}`;
+};
 
 const categoryMessages = {
   loadError: M.categoryLoadError,
@@ -197,6 +212,10 @@ const AdminComponentesPC = () => {
     },
     { header: COMPONENTE_PC_FORM.columns.brand, key: "marca" },
     { header: COMPONENTE_PC_FORM.columns.model, key: "modelo" },
+    {
+      header: COMPONENTE_PC_FORM.columns.dimensions,
+      render: formatDimensions,
+    },
     {
       header: COMPONENTE_PC_FORM.columns.cost,
       render: (componente) => formatPrice(componente.costoUnitario),

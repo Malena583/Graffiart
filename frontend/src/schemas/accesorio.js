@@ -1,10 +1,30 @@
 import * as yup from "yup";
 import { FIELD_LABELS as L, VALIDATION as V } from "../constants/VALIDATION";
+import { MEDIDAS_DIMENSIONES_FORM as D } from "../constants/FORMS";
 import { categoriaSchema } from "./entities";
 
 const text = (label) => yup.string().trim().required(V.required(label));
 const MAX_STOCK = 2147483647;
 const MAX_PRICE = 99999999.99;
+
+const dimensionCm = (fieldName) =>
+  yup
+    .number()
+    .transform((value, original) =>
+      typeof original === "string" && original.trim() === "" ? null : value,
+    )
+    .nullable()
+    .notRequired()
+    .typeError(V.number(D.validationLabels[fieldName]))
+    .min(0, V.nonNegative(D.validationLabels[fieldName]))
+    .max(D.maxValue, D.errors.max(D.validationLabels[fieldName]))
+    .test(
+      "one-decimal",
+      D.errors.maxDecimals(D.validationLabels[fieldName]),
+      (value) =>
+        value == null ||
+        Math.abs(value * 10 - Math.round(value * 10)) < 1e-8,
+    );
 
 export const accesorioSchema = yup.object({
   nombre: text(L.name).max(150),
@@ -39,6 +59,9 @@ export const accesorioSchema = yup.object({
     .min(0, V.nonNegative(L.minStock))
     .max(MAX_STOCK)
     .required(V.required(L.minStock)),
+  anchoCm: dimensionCm("anchoCm"),
+  altoCm: dimensionCm("altoCm"),
+  profundidadCm: dimensionCm("profundidadCm"),
   descripcion: yup.string().trim().max(2000).default(""),
 });
 

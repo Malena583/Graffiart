@@ -1,6 +1,9 @@
+import { MEDIDAS_DIMENSIONES_FORM } from "./FORMS";
+
 export const ACCESORIO_CATEGORIA = "ACCESORIO";
 
 export const ACCESORIO_FORM = {
+  dimensions: MEDIDAS_DIMENSIONES_FORM,
   initialValues: {
     nombre: "",
     categoriaId: "",
@@ -9,6 +12,9 @@ export const ACCESORIO_FORM = {
     stockActual: "0",
     stockMinimo: "0",
     descripcion: "",
+    anchoCm: "",
+    altoCm: "",
+    profundidadCm: "",
   },
   fields: [
     { name: "nombre", label: "Nombre", maxLength: 150, half: true },
@@ -68,6 +74,7 @@ export const ACCESORIO_FORM = {
     minimumStock: "Stock mínimo",
     status: "Estado",
     actions: "Acciones",
+    dimensions: MEDIDAS_DIMENSIONES_FORM.column,
   },
   pageTitle: "Accesorios",
   createButton: "Crear accesorio",

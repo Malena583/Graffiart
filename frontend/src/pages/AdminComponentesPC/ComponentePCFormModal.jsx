@@ -71,6 +71,27 @@ const ComponentePCFormModal = ({
             ))}
         </div>
 
+        <fieldset className="space-y-3 rounded-lg border border-neutral-200 p-3">
+          <legend className="px-1 text-sm font-semibold text-neutral-800">
+            {COMPONENTE_PC_FORM.dimensions.title}
+          </legend>
+          <p id="component-dimensions-help" className="text-xs text-neutral-500">
+            {COMPONENTE_PC_FORM.dimensions.help}
+          </p>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {COMPONENTE_PC_FORM.dimensions.fields.map((field) => (
+              <TextField
+                key={field.name}
+                id={field.name}
+                value={values[field.name] ?? ""}
+                onChange={onChange}
+                aria-describedby="component-dimensions-help"
+                {...field}
+              />
+            ))}
+          </div>
+        </fieldset>
+
         <p className="text-xs text-neutral-500">
           Las especificaciones se envían como un objeto JSON; no se admiten
           arreglos ni valores escalares.

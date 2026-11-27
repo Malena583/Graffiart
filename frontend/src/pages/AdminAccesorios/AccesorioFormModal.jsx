@@ -81,6 +81,27 @@ const AccesorioFormModal = ({
             ))}
         </div>
 
+        <fieldset className="space-y-3 rounded-lg border border-neutral-200 p-3">
+          <legend className="px-1 text-sm font-semibold text-neutral-800">
+            {ACCESORIO_FORM.dimensions.title}
+          </legend>
+          <p id="accessory-dimensions-help" className="text-xs text-neutral-500">
+            {ACCESORIO_FORM.dimensions.help}
+          </p>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {ACCESORIO_FORM.dimensions.fields.map((field) => (
+              <TextField
+                key={field.name}
+                id={field.name}
+                value={values[field.name] ?? ""}
+                onChange={onChange}
+                aria-describedby="accessory-dimensions-help"
+                {...field}
+              />
+            ))}
+          </div>
+        </fieldset>
+
         <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-sm text-neutral-700">
           {editing && stock && (
             <p className="mb-1">

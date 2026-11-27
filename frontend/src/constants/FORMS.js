@@ -1,6 +1,53 @@
 import {CATEGORIA_MATERIAL_OPTIONS, FORMATO_OPTIONS, MATERIAL_CHASIS_OPTIONS, PANEL_OPTIONS, TAMANO_OPTIONS, UNIDAD_MEDIDA_OPTIONS,
 } from "./CATALOGO";
 
+const MAX_DIMENSION_CM = 99999.9;
+
+export const MEDIDAS_DIMENSIONES_FORM = {
+  title: "Medidas (cm)",
+  help: "Opcional. Se usan para comprobar que entre en el gabinete.",
+  column: "Medidas",
+  empty: "—",
+  separator: " × ",
+  unit: " cm",
+  maxValue: MAX_DIMENSION_CM,
+  fields: [
+    {
+      name: "anchoCm",
+      label: "Ancho",
+      type: "number",
+      min: "0",
+      max: String(MAX_DIMENSION_CM),
+      step: "0.1",
+    },
+    {
+      name: "altoCm",
+      label: "Alto",
+      type: "number",
+      min: "0",
+      max: String(MAX_DIMENSION_CM),
+      step: "0.1",
+    },
+    {
+      name: "profundidadCm",
+      label: "Profundidad",
+      type: "number",
+      min: "0",
+      max: String(MAX_DIMENSION_CM),
+      step: "0.1",
+    },
+  ],
+  validationLabels: {
+    anchoCm: "El ancho",
+    altoCm: "El alto",
+    profundidadCm: "La profundidad",
+  },
+  errors: {
+    maxDecimals: (label) => `${label} admite como máximo un decimal.`,
+    max: (label) => `${label} no puede superar 99999,9 cm.`,
+  },
+};
+
 export const CATEGORIA_FORM = {
   initialValues: { nombre: "", descripcion: "" },
   fields: [
